@@ -34,6 +34,7 @@
     },
     {
       "id": "template-boundary",
+      "kind": "architecture",
       "question": "Which template seam is being registered?",
       "status": "answered",
       "source": "user_decision",
@@ -95,5 +96,9 @@
   "technology_profile": {
     "id": "react-antd-pro",
     "version": "1"
+  },
+  "design_artifact": {
+    "path": ".ddd/designs/admin-shell-template.md",
+    "digest": "479fbb157acb0dd51e224c6b6c316f3d26f89f5b670711cc4afc7ff4ee97278e"
   }
 }

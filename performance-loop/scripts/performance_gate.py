@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import sys
-import json
 from pathlib import Path
 from typing import Any
 
@@ -14,11 +13,13 @@ if str(DDD_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(DDD_SCRIPTS))
 
 from workflow_gate import (  # type: ignore  # noqa: E402
-    baseline_record_from_file,
+    confirmed_design,
+    performance_contract_snapshot,
     project_path,
     project_root_from_state,
     read_state,
 )
+from slice_design import candidate_id
 from record_utils import digest_bytes  # type: ignore  # noqa: E402
 
 
@@ -33,9 +34,8 @@ def selected_profile_path(state_path: Path, database_record: dict[str, Any]) -> 
     return project_path(project_root_from_state(state_path), raw_path, "database profile")
 
 
-def load_selected_profile(state_path: Path, database_record: dict[str, Any]) -> dict[str, Any]:
+def load_selected_profile_at(path: Path, database_record: dict[str, Any]) -> dict[str, Any]:
     """Read and validate the selected profile bytes once for an operation."""
-    path = selected_profile_path(state_path, database_record)
     try:
         raw = path.read_bytes()
     except FileNotFoundError as exc:
@@ -59,76 +59,6 @@ def load_selected_profile(state_path: Path, database_record: dict[str, Any]) -> 
     return profile
 
 
-def load_selected_contract(
-    state_path: Path,
-    state: dict[str, Any],
-    profile: dict[str, Any],
-) -> dict[str, Any]:
-    """Read and validate the confirmed contract bytes once for an operation."""
-    record = state.get("performance_contract")
-    if not isinstance(record, dict):
-        raise PerformanceGateError("performance_contract record is missing")
-    raw_path = record.get("path")
-    if not isinstance(raw_path, str) or not raw_path.strip():
-        raise PerformanceGateError("performance_contract.path is missing")
-    path = project_path(project_root_from_state(state_path), raw_path, "performance contract")
-    try:
-        raw = path.read_bytes()
-    except FileNotFoundError as exc:
-        raise PerformanceGateError(f"performance contract not found: {path}") from exc
-    except OSError as exc:
-        raise PerformanceGateError(f"cannot read performance contract: {exc}") from exc
-    if digest_bytes(raw) != record.get("digest"):
-        raise PerformanceGateError("performance contract digest does not match the workflow record")
-    try:
-        import yaml  # type: ignore
-        from validate_contract import validate  # type: ignore
-
-        document = yaml.safe_load(raw.decode("utf-8-sig"))
-        if not isinstance(document, dict):
-            raise ValueError("performance contract root must be an object")
-        summary = validate(
-            path,
-            profiles_dir=selected_profile_path(state_path, state["database_profile"]).parent,
-            profile_override=profile,
-            document=document,
-        )
-    except Exception as exc:
-        raise PerformanceGateError(f"performance contract is invalid: {exc}") from exc
-    if summary.get("status") != "confirmed":
-        raise PerformanceGateError("performance contract must be confirmed before baseline verification")
-    active = state.get("active_slice")
-    if not isinstance(active, dict) or summary.get("slice_id") != active.get("id"):
-        raise PerformanceGateError("performance contract slice_id does not match active_slice")
-    return document
-
-
-def load_baseline(
-    state_path: Path,
-    state: dict[str, Any],
-) -> dict[str, Any]:
-    """Read the baseline bound to the active performance contract."""
-    root = project_root_from_state(state_path)
-    performance = state.get("performance_contract")
-    if not isinstance(performance, dict) or not isinstance(performance.get("baseline_result"), str):
-        raise PerformanceGateError("performance contract must name a baseline result")
-    try:
-        record = baseline_record_from_file(root, performance["baseline_result"], state)
-    except ValueError as exc:
-        raise PerformanceGateError(str(exc)) from exc
-    path = project_path(root, record["path"], "baseline result")
-    try:
-        raw = path.read_bytes()
-        value = json.loads(raw.decode("utf-8-sig"))
-    except PerformanceGateError:
-        raise
-    except (FileNotFoundError, OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise PerformanceGateError(f"baseline result is not valid JSON: {path}") from exc
-    if not isinstance(value, dict):
-        raise PerformanceGateError("baseline root must be an object")
-    return value
-
-
 def require_database_profile_context(
     state_path: Path,
     *,
@@ -148,10 +78,16 @@ def require_database_profile_context(
     database_record = state.get("database_profile")
     if not isinstance(database_record, dict):
         raise PerformanceGateError("database_profile record is missing; select one before project SQL")
-    profile = load_selected_profile(state_path, database_record)
+    root = project_root_from_state(state_path)
+    candidate_id(state, approved=True)
+    confirmed_design(root, state)
+    profile = load_selected_profile_at(selected_profile_path(state_path, database_record), database_record)
     contract: dict[str, Any] | None = None
-    if require_performance:
-        if not isinstance(state.get("performance_contract"), dict):
-            raise PerformanceGateError("performance_contract record is missing before baseline verification")
-        contract = load_selected_contract(state_path, state, profile)
+    record = state.get("performance_contract")
+    if record is not None:
+        if not isinstance(record, dict) or not isinstance(record.get("path"), str):
+            raise PerformanceGateError("invalid performance_contract record")
+        _, contract = performance_contract_snapshot(root, record["path"], state, profile)
+    elif require_performance:
+        raise PerformanceGateError("performance_contract record is missing before baseline verification")
     return state, database_record, profile, contract

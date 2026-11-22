@@ -7,11 +7,12 @@ import json
 import os
 import shutil
 import subprocess
-import tempfile
 import unittest
 from pathlib import Path
 
 import yaml
+
+from git_fixture import GitFixtureDirectory, init_git
 
 REPO = Path(__file__).resolve().parents[2]
 WORKFLOW = REPO / "ddd-core" / "scripts" / "workflow_gate.py"
@@ -20,9 +21,11 @@ PROFILE_SOURCE = PERFORMANCE / "profiles" / "postgresql-18.yaml"
 SQL_SPEC_SOURCE = PERFORMANCE / "examples" / "file-entry-crud.sql.yaml"
 
 
-class DatabaseGateRegressionTest(unittest.TestCase):
+class DatabaseProject(unittest.TestCase):
     def setUp(self) -> None:
-        self.run_root = Path(tempfile.mkdtemp(prefix="database-evidence-test-", dir=REPO))
+        scratch = GitFixtureDirectory(prefix="database-evidence-test-", dir=REPO)
+        self.addCleanup(scratch.cleanup)
+        self.run_root = Path(scratch.name)
         self.project = self.run_root / "project"
         ddd = self.project / ".ddd"
         (ddd / "performance-profiles").mkdir(parents=True)
@@ -30,6 +33,20 @@ class DatabaseGateRegressionTest(unittest.TestCase):
         self.attacker_profile_dir = ddd / "attacker-profiles"
         self.attacker_profile_dir.mkdir()
         (ddd / "mainline.md").write_text("A database-backed slice mainline.\n", encoding="utf-8")
+        self.design_path = ddd / "designs" / "admin-shell-template.md"
+        self.design_path.parent.mkdir()
+        self.design_path.write_text(
+            "---\nslice_id: admin-shell-template\narchitecture:\n  contexts: {Catalog: catalog}\n"
+            "  dependencies: ['catalog/api -> catalog/use_case', 'catalog/storage -> catalog/use_case']\n"
+            "  ports: {catalog/use_case: catalog/storage}\n  decisions: [structure]\n---\n"
+            "## Rules\n\n| ID | Rule | Status |\n| --- | --- | --- |\n| R2 | Fetch one entry. | confirmed |\n",
+            encoding="utf-8",
+        )
+        for module in ["api", "use_case", "storage"]:
+            source = self.project / "catalog" / module / "module.py"
+            source.parent.mkdir(parents=True)
+            source.write_text("# Fixture module\n", encoding="utf-8")
+        (self.project / "bench.py").write_text("# Fixture benchmark entrypoint\n", encoding="utf-8")
         self.profile_path = ddd / "performance-profiles" / "postgresql-18.yaml"
         shutil.copyfile(PROFILE_SOURCE, self.profile_path)
         self.contract_path = ddd / "performance" / "admin-shell-template.yaml"
@@ -86,7 +103,9 @@ class DatabaseGateRegressionTest(unittest.TestCase):
                     "control_mode": "human_led",
                     "project": {"goal": "database evidence regression"},
                     "scope": {"current_slice_candidate": {"id": "admin-shell-template", "name": "Database-backed slice"}},
-                    "decisions": [],
+                    "decisions": [{"id": "structure", "kind": "architecture", "status": "answered",
+                                   "source": "user_decision", "answer": "The use case owns its storage port.",
+                                   "evidence": "Fixture structural decision."}],
                     "gates": {
                         "phase": "business_discovery",
                         "business_discovery": "draft",
@@ -108,9 +127,10 @@ class DatabaseGateRegressionTest(unittest.TestCase):
             + "\n",
             encoding="utf-8",
         )
-
-    def tearDown(self) -> None:
-        shutil.rmtree(self.run_root, ignore_errors=True)
+        self.head = init_git(self.project)
+        baseline = json.loads(self.baseline_path.read_text(encoding="utf-8"))
+        baseline["commit"] = self.head
+        self.baseline_path.write_text(json.dumps(baseline), encoding="utf-8")
 
     def run_cmd(self, *args: str, check: bool = False) -> subprocess.CompletedProcess[str]:
         env = os.environ.copy()
@@ -178,6 +198,8 @@ class DatabaseGateRegressionTest(unittest.TestCase):
             *extra,
         )
 
+
+class DatabaseGateRegressionTest(DatabaseProject):
     def test_database_profile_is_required_before_sql(self) -> None:
         self.advance_to_technology()
         result = self.sql_command()
@@ -211,19 +233,33 @@ class DatabaseGateRegressionTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("--evidence", result.stdout)
 
-    def test_record_mainline_does_not_need_a_start_marker(self) -> None:
-        result = self.run_cmd(
-            str(WORKFLOW),
-            "--state",
-            str(self.state),
-            "--transition",
-            "record-mainline",
-            "--artifact",
-            ".ddd/mainline.md",
-        )
-        self.assertEqual(result.returncode, 0, result.stdout)
+    def test_short_mainline_needs_only_one_explicit_confirmation(self) -> None:
         state = json.loads(self.state.read_text(encoding="utf-8"))
-        self.assertEqual(state["gates"]["business_discovery"], "draft")
+        state["gates"]["business_discovery"] = "not_started"
+        state.pop("business_artifact")
+        state["decisions"] = []
+        self.state.write_text(json.dumps(state), encoding="utf-8")
+        (self.state.parent / "mainline.md").write_text(
+            "The clerk counts the items against the delivery note and signs for matching quantities.\n",
+            encoding="utf-8",
+        )
+        cli = (str(WORKFLOW), "--state", str(self.state))
+        self.run_cmd(*cli, "--transition", "record-mainline", "--artifact", ".ddd/mainline.md", check=True)
+        draft = self.state.read_bytes()
+        self.assertEqual(json.loads(draft)["gates"]["business_discovery"], "draft")
+        self.assertNotEqual(self.run_cmd(*cli, "--require", "domain-design").returncode, 0)
+        self.assertNotEqual(self.run_cmd(*cli, "--transition", "confirm-mainline").returncode, 0)
+        self.assertEqual(self.state.read_bytes(), draft)
+
+        self.run_cmd(*cli, "--transition", "confirm-mainline", "--evidence",
+                     "I confirm this receiving mainline as drawn.", check=True)
+        self.run_cmd(*cli, "--require", "domain-design", check=True)
+        state = json.loads(self.state.read_text(encoding="utf-8"))
+        self.assertEqual([(entry["transition"], entry["actor"]) for entry in state["history"]],
+                         [("record-mainline", "agent"), ("confirm-mainline", "user")])
+        self.assertEqual(state["gates"]["domain_design"], "draft")
+        self.assertEqual(state["gates"]["slice_approval"], "pending")
+        self.assertIsNone(state["active_slice"])
 
     def test_start_business_lab_is_not_a_public_transition(self) -> None:
         result = self.run_cmd(

@@ -11,13 +11,13 @@ The research question is a study target, not permission to run the user's busine
 
 ## Invocation
 
-The user must provide:
+Establish these study inputs from the request, prior choices or the named checkout:
 
 - a repository URL or local checkout;
 - a pinned version, tag, release, or commit;
 - one research question, such as “how does it model trash and restore when entries share content?”
 
-If one is missing, ask for that one item and stop. Do not study an unpinned `main` branch and call it a stable fact.
+Resolve an already named tag, checkout, or explicitly requested release criterion (such as “latest stable release”) to an exact commit and cite it. Honor a request to confirm the version first. Ask only if the target or version choice is still ambiguous. Pin the ref before studying behavior.
 
 Read [research evidence rules](../ddd-core/rules/evidence.md), [business learning loop](../business-lab/references/learning-loop.md), and the project's glossary before writing conclusions.
 

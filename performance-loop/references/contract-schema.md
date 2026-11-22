@@ -87,4 +87,24 @@ baseline:
 
 ## Baseline result shape
 
+The contract's application profile and its `database.driver` and `query_layer` must match the selected preset or independent components. For an ORM use its component ID as the query layer. `sql[]` describes observable queries, including SQL emitted by an ORM. A query uses `implementation: selected` by default. For an exception use `implementation: raw_sql` and `decision: <id>` on that query. The contract decision carries `query_id`, `adapter` (the exact adapter from the confirmed design), `source: user_decision`, the reason in `answer`, and the user's `evidence`. A budget decision alone cannot approve an exception.
+
 The baseline JSON must include `contract_id`, `slice_id`, `profile`, `database_profile`, `commit`, `dataset_digest`, `dataset_rows`, `environment`, `warmup_seconds`, `measurement_seconds`, and one result per scenario. `database_profile` and `dataset_rows` must match the contract exactly. Each result records its `concurrency`, `p50_ms`, `p95_ms`, `p99_ms`, `throughput_rps`, `error_rate_percent`, and any declared resource measurements. Query-plan files are evidence and are referenced by the contract; they are not replaced by a latency number. A persistence contract that will enter delivery should set `baseline.result`; the baseline record binds the exact JSON to the contract, profile, dataset, measured commit, and active slice.
+
+## Harness smoke before a large baseline
+
+For at least 1,000,000 contracted rows, or a smaller costly workload marked `workload.harness_smoke: true`, run the real benchmark entrypoint at the contracted seam with 1–1,000 rows (fewer than the full dataset). Exercise seeding, connection, each scenario and metric collection. Record the passing result beside the baseline: for `slice.baseline.json` use `slice.baseline.smoke.json`.
+
+```json
+{
+  "status": "passed",
+  "commit": "<tested commit SHA>",
+  "contract_digest": "<recorded performance_contract.digest>",
+  "seam": "<contract seam>",
+  "harness": "bench/list_entries.py",
+  "dataset_rows": 100,
+  "scenarios": {"list-root-entries": 8}
+}
+```
+
+The count per scenario is the number of successful samples. Run `--require baseline` before starting the full run. Use the same tracked harness and record its path in the full baseline's `harness` field. Only the full dataset at the contracted concurrency and duration can satisfy the budget. A changed commit invalidates both measurements.

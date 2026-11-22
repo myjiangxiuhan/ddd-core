@@ -1,5 +1,5 @@
 ---
-rule_version: "1"
+rule_version: "2"
 id: ui-system.schema
 ---
 
@@ -10,7 +10,7 @@ id: ui-system.schema
 ```yaml
 schema_version: "1"
 status: draft # draft -> confirmed after a separate user action
-profile: null # optional until a framework/component profile is selected
+profile: null # keep both profile fields empty for a framework-independent system
 profile_version: null
 scope: project
 tokens:
@@ -46,6 +46,7 @@ evidence: []
 
 ## Record rules
 
+- A confirmed, framework-independent system applies after technology selection as long as its scope and material choices still match. A library-specific mapping records both the profile and its version.
 - Primitive tokens describe scales; semantic tokens describe meaning. Components should consume semantic roles.
 - A theme records behavior as well as colors: selection, persistence, system preference, fallback, contrast, and runtime switching.
 - A layout record names regions and transformations, not component filenames or CSS selectors.

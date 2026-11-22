@@ -19,6 +19,8 @@ from performance_gate import (
 )
 from profile_loader import PROFILE_DIR
 from validate_contract import ContractError, load_yaml, validate
+from record_utils import digest_json
+from revision import check_worktree, current_commit, git
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -29,6 +31,62 @@ def load_json(path: Path) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ContractError("baseline root must be an object")
     return value
+
+
+def measurement_paths(root: Path, contract: dict) -> tuple[Path, Path]:
+    result = contract.get("baseline", {}).get("result")
+    if not isinstance(result, str) or not result:
+        raise ContractError("performance contract must bind a baseline.result path")
+    path = project_path(root, result, "baseline result")
+    return path, path.with_suffix(".smoke.json")
+
+
+def preflight(root: Path, state: dict, contract: dict) -> dict | None:
+    """Check the small run before an expensive baseline, and again when consuming it."""
+    workload = contract["workload"]
+    rows = workload["dataset"]["rows"]
+    baseline, smoke = measurement_paths(root, contract)
+    outputs = [baseline, smoke]
+    outputs.extend(project_path(root, q["plan_evidence"], "plan") for q in contract.get("sql", []))
+    evidence = [p.relative_to(root).as_posix() for p in outputs if p.suffix.lower() in {".json", ".txt", ".xml", ".yaml"}]
+    check_worktree(root, [".ddd/workflow-state.json", *evidence])
+    if rows < 1_000_000 and not workload.get("harness_smoke"):
+        return None
+    if not smoke.is_file():
+        raise ContractError(f"run a small harness smoke before the full baseline: {smoke.name}")
+    run = load_json(smoke)
+    current_commit(root, run.get("commit"), "smoke.commit")
+    small = run.get("dataset_rows")
+    if type(small) is not int or not 0 < small < rows or small > 1000:
+        raise ContractError("smoke.dataset_rows must be 1..1000 and smaller than the contracted dataset")
+    if (run.get("contract_digest") != state["performance_contract"]["digest"]
+            or run.get("seam") != contract["seam"] or run.get("status") != "passed"):
+        raise ContractError("smoke must pass at the contracted seam with the recorded contract digest")
+    counts = run.get("scenarios")
+    if not isinstance(counts, dict) or any(type(counts.get(s["id"])) is not int or counts[s["id"]] <= 0
+                                           for s in workload["scenarios"]):
+        raise ContractError("smoke needs successful sample counts for every contracted scenario")
+    harness = run.get("harness")
+    if not isinstance(harness, str) or not harness.strip():
+        raise ContractError("smoke.harness must name the tracked benchmark entrypoint")
+    path = project_path(root, harness, "smoke harness")
+    if not path.is_file() or not git(root, "ls-files", "--", ":(literal)" + path.relative_to(root).as_posix()):
+        raise ContractError("smoke.harness must name the tracked benchmark entrypoint")
+    return run
+
+
+def compare_selected(root: Path, state: dict, contract: dict, profile: dict) -> dict:
+    record = state["performance_contract"]
+    path, _ = measurement_paths(root, contract)
+    value = load_json(path)
+    current_commit(root, value.get("commit"), "baseline.commit")
+    smoke = preflight(root, state, contract)
+    if smoke and value.get("harness") != smoke["harness"]:
+        raise ContractError("baseline.harness differs from the passing smoke run")
+    result = compare(project_path(root, record["path"], "performance contract"), path,
+                     profile_override=profile, contract_override=contract, baseline_override=value)
+    result["baseline_digest"] = digest_json(value)
+    return result
 
 
 def compare(
@@ -189,30 +247,16 @@ def main() -> int:
             raise PerformanceGateError("baseline contract path does not match the selected performance_contract")
         if not isinstance(selected_contract, dict):
             raise PerformanceGateError("confirmed performance contract snapshot is missing")
-        from performance_gate import load_baseline
-
-        baseline_result = load_baseline(args.state, state)
-        contract_value = selected_contract
-        baseline_binding = contract_value.get("baseline")
-        if not isinstance(baseline_binding, dict) or not isinstance(baseline_binding.get("result"), str):
-            raise PerformanceGateError("confirmed performance contract must bind a baseline.result path")
-        expected_baseline = project_path(root, baseline_binding["result"], "baseline result")
+        expected_baseline, _ = measurement_paths(root, selected_contract)
         if args.baseline.resolve() != expected_baseline:
             raise PerformanceGateError("baseline path does not match the performance contract")
         selected_path = selected_profile_path(args.state, state["database_profile"])
         if args.profiles_dir.resolve() not in {selected_path.parent.resolve(), PROFILE_DIR.resolve()}:
             raise PerformanceGateError("--profiles-dir must be the selected database profile directory")
-        result = compare(
-            args.contract,
-            args.baseline,
-            profiles_dir=selected_path.parent,
-            profile_override=selected_profile,
-            contract_override=selected_contract,
-            baseline_override=baseline_result,
-        )
+        result = compare_selected(root, state, selected_contract, selected_profile)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0 if result["ok"] else 1
-    except (PerformanceGateError, ContractError) as exc:
+    except ValueError as exc:
         print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False, indent=2))
         return 1
 

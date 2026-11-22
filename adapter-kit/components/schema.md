@@ -14,6 +14,8 @@ The component kinds are:
 - `runtime`: Tokio and other execution runtimes.
 - `data_access`: SQLx, tokio-postgres, Toasty, pgx, sqlc, and similar database access layers.
 - `migration`: SQLx CLI, Refinery, or another migration tool.
+
+For performance contracts, a data-access component may declare `access_roles: [driver]` or `[query_layer]`. A component with both roles can serve on its own. With a dedicated query layer such as sqlc, the contract names that layer and its selected driver. Projects can supply matching definitions in `.ddd/adapter-components/` and compatibility presets in `.ddd/adapter-profiles/`.
 - `ui_library`: Ant Design, Ant Design Pro, Ant Design Vue, Element Plus, NG-ZORRO, and similar component libraries.
 
 The ledger accepts one `language`, `framework`, `runtime`, or `ui_library` component. It may accept several `data_access` or `migration` components when they have different roles; for example, a Go project may select both `pgx` as its driver and `sqlc` as its query generator.

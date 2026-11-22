@@ -34,9 +34,9 @@ Do not interrupt ordinary work for generic programming words. Only domain-releva
 
 1. Read the nearest glossary or glossary map before repeating a term.
 2. Quote the conflicting phrase and identify the context. Say what the glossary currently means and what the new phrase appears to mean.
-3. Ask one precise question with concrete scenarios. For example: “When you say `account`, do you mean the person who signs in, the organization that owns storage, or the billing relationship?”
+3. Reuse a matching confirmed meaning or an explicit definition the user just gave for this context. If competing meanings change the current result, return one scenario question to the owning skill. Use its existing question budget.
 4. Keep the result as `pending` or `agent_recommendation` until the user confirms or corrects it. A recommendation can suggest a canonical term, but it never promotes itself.
-5. Stress-test the relationship with one or two concrete scenarios: who can create it, who can change it, what happens after cancellation, and whether two records can coexist.
+5. Check the proposed meaning against a concrete case already in the evidence. Park unrelated edge cases for later.
 6. Once the user resolves the term, update `.ddd/GLOSSARY.md` immediately with the definition, aliases, context, examples, source, and status. Preserve the stable term ID when its meaning evolves.
 7. If the change is hard to reverse, surprising without context, and the result of a real trade-off, offer an ADR. Otherwise keep it in the glossary and decision register.
 
@@ -47,12 +47,12 @@ Do not interrupt ordinary work for generic programming words. Only domain-releva
 - Do not force one global word across contexts when the people use the same word differently. Put the distinction in `GLOSSARY-MAP.md` and name the context every time.
 - Keep business terms, display terms, and technical terms in separate columns.
 - A state name describes a business condition; an event describes a business change that has already happened; a command describes an intention or request. Do not use them interchangeably.
-- If the user says “system”, “data”, “normal”, “done”, or “failed”, ask what business actor, record, observable change, or consequence they mean.
+- Resolve generic words such as “system” or “done” from the case first. Clarify only a distinction that changes a rule, actor or outcome.
 - Do not create a domain term for a module, class, endpoint, table, cache key, or framework primitive unless the business actually uses that concept.
 
 ## Output contract
 
-Return the term under discussion, current glossary meaning, competing meanings, context, one concrete scenario, the user's decision, aliases to avoid, evidence, and the exact record updated. If unresolved, leave it `pending` and state one next question. Never silently rename the user's language.
+Return the term under discussion, current glossary meaning, competing meanings, context, one concrete scenario, the user's decision, aliases to avoid, evidence, and the exact record updated. If unresolved, leave it `pending` and identify its consequence for the current work. Never silently rename the user's language.
 
 ## Hard stops
 

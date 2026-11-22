@@ -1,5 +1,5 @@
 ---
-rule_version: "1"
+rule_version: "2"
 id: business-lab.review-checklist
 ---
 
@@ -15,7 +15,7 @@ This checklist finds missing evidence and contradictions. It cannot prove that a
 | R2 | trigger | the real event that starts the case |
 | R3 | promise | observable completion and who confirms it |
 | R4 | actors | initiator, executor, beneficiary, authority, and affected business object |
-| R5 | mainline | 5-9 non-skippable business changes in order |
+| R5 | mainline | the necessary business changes in the order the user described |
 | R6 | vocabulary | canonical terms, aliases, overloaded words, and context |
 | R7 | state/event | conditions versus changes that already happened |
 | R8 | rules | permissions, invariants, decisions, and timing constraints |
@@ -25,14 +25,14 @@ This checklist finds missing evidence and contradictions. It cannot prove that a
 
 ## Review output
 
-For every dimension, return one of `confirmed`, `pending`, `contradictory`, or `not_applicable`:
+Inspect the applicable dimensions against the supplied case. Show the material gaps or contradictions first. Use the full table when the user asks for a detailed review.
 
 | id | observed user evidence | status | missing or conflicting evidence | one question only if requested |
 | --- | --- | --- | --- | --- |
 | R1 |  | pending |  |  |
 
-The review must preserve the user's wording and card IDs. A missing dimension is a question for the user, not an agent recommendation. If several dimensions are missing, show the list and let the user choose the next one.
+Preserve the user’s wording and card IDs. Mark an unsupported detail `pending` and a dimension outside this case `not_applicable`. A request for a completeness check ends with the findings. Ask about one blocker only when the user requests guidance.
 
 ## Completeness boundary
 
-The artifact is ready for `record-mainline` only when the user has reviewed the checklist, every material dimension is `confirmed` or explicitly `deferred`, and contradictions have a named owner or next evidence source. This is a handoff condition, not a claim that every future business rule is known.
+Use `record-mainline` for a reviewable draft. Resolve contradictions affecting this case before asking for `confirm-mainline`. Keep later work outside the current promise. Explicit user acceptance of the displayed mainline owns the handoff.

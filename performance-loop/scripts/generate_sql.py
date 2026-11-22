@@ -295,7 +295,7 @@ def main() -> int:
         spec = load_spec(args.spec)
         print(json.dumps(generate(profile, spec), ensure_ascii=False, indent=2))
         return 0
-    except (PerformanceGateError, ProfileError, SqlGenerationError, OSError) as exc:
+    except (ValueError, OSError) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False, indent=2))
         return 1
 

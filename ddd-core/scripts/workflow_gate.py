@@ -9,7 +9,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from record_utils import digest_bytes
+from record_utils import digest_bytes, digest_json
+from revision import check_modules, check_worktree, current_commit
+from slice_design import candidate_id, check_imports, read_design
 
 
 REQUIRED_KEYS = {
@@ -19,6 +21,8 @@ REQUIRED_KEYS = {
     "technology": ("gates", "active_slice"),
     "database-profile": ("gates", "active_slice", "technology_profile"),
     "performance": ("gates", "active_slice", "technology_profile"),
+    "baseline": ("gates", "active_slice", "technology_profile"),
+    "complete": ("gates", "active_slice"),
     "ui-system": ("gates",),
     "ui-practices": ("gates",),
     "ui-design": ("gates", "active_slice"),
@@ -149,10 +153,11 @@ def database_profile_from_file(root: Path, relative: str, expected_id: str, expe
     }
 
 
-def _performance_contract_snapshot(
+def performance_contract_snapshot(
     root: Path,
     relative: str,
     state: dict[str, Any],
+    profile: dict | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     path = project_path(root, relative, "performance contract")
     if not path.is_file():
@@ -175,7 +180,12 @@ def _performance_contract_snapshot(
         contract = yaml.safe_load(raw.decode("utf-8-sig"))
         if not isinstance(contract, dict):
             raise ValueError("performance contract root must be an object")
-        result = validate(path, profiles_dir=profile_path.parent, document=contract)
+        from data_access import check_data_access
+        from performance_gate import load_selected_profile_at
+        if profile is None:
+            profile = load_selected_profile_at(profile_path, profile_record)
+        result = validate(path, profiles_dir=profile_path.parent, profile_override=profile, document=contract)
+        check_data_access(root, contract, require_object(state, "technology_profile"), confirmed_design(root, state))
     except ValueError:
         raise
     except Exception as exc:
@@ -192,13 +202,18 @@ def _performance_contract_snapshot(
     if str(database.get("version")) != str(profile_record.get("version")):
         raise ValueError("performance contract database version does not match the selected database profile")
     existing_record = state.get("performance_contract")
-    if isinstance(existing_record, dict) and existing_record.get("digest") != current_digest:
-        raise ValueError("performance contract digest does not match the selected workflow record")
+    technology_digest = digest_json(state["technology_profile"])
+    if isinstance(existing_record, dict):
+        if existing_record.get("digest") != current_digest:
+            raise ValueError("performance contract digest does not match the selected workflow record")
+        if existing_record.get("technology_digest", technology_digest) != technology_digest:
+            raise ValueError("selected application components or versions changed since recording the performance contract")
     result_record = {
         "path": Path(relative).as_posix(),
         "digest": current_digest,
         "slice_id": result["slice_id"],
         "database_profile": profile_record["id"],
+        "technology_digest": technology_digest,
     }
     baseline_spec = contract.get("baseline")
     if isinstance(baseline_spec, dict) and isinstance(baseline_spec.get("result"), str):
@@ -207,108 +222,14 @@ def _performance_contract_snapshot(
 
 
 def performance_contract_from_file(root: Path, relative: str, state: dict[str, Any]) -> dict[str, Any]:
-    return _performance_contract_snapshot(root, relative, state)[0]
-
-
-def baseline_record_from_file(root: Path, relative: str, state: dict[str, Any]) -> dict[str, Any]:
-    """Read the exact baseline bytes and derive its project evidence record."""
-    path = project_path(root, relative, "baseline result")
-    try:
-        raw = path.read_bytes()
-        value = json.loads(raw.decode("utf-8-sig"))
-    except FileNotFoundError as exc:
-        raise ValueError(f"baseline result not found: {relative}") from exc
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise ValueError(f"baseline result is not valid JSON: {relative}") from exc
-    if not isinstance(value, dict) or value.get("schema_version") != "1":
-        raise ValueError("baseline result must use schema_version 1")
-
-    active = active_slice(state)
-    if value.get("slice_id") != active.get("id"):
-        raise ValueError("baseline slice_id does not match active_slice")
-    commit = value.get("commit")
-    dataset_digest = value.get("dataset_digest")
-    if not isinstance(commit, str) or not commit.strip():
-        raise ValueError("baseline.commit must be a non-empty string")
-    if not isinstance(dataset_digest, str) or not dataset_digest.strip():
-        raise ValueError("baseline.dataset_digest must be a non-empty string")
-    if not isinstance(value.get("environment"), dict) or not value["environment"]:
-        raise ValueError("baseline.environment must be a non-empty object")
-
-    database_record = state.get("database_profile")
-    if not isinstance(database_record, dict):
-        raise ValueError("database_profile must be selected before reading the baseline record")
-    current_profile = database_profile_from_file(
-        root,
-        str(database_record.get("path")),
-        str(database_record.get("id")),
-        str(database_record.get("version")),
-    )
-    if current_profile.get("digest") != database_record.get("digest"):
-        raise ValueError("database profile digest does not match the selected workflow record")
-    if value.get("database_profile") != database_record.get("id"):
-        raise ValueError("baseline database_profile does not match the selected database profile")
-
-    performance_record = state.get("performance_contract")
-    if not isinstance(performance_record, dict):
-        raise ValueError("performance_contract must be recorded before reading the baseline record")
-    contract_record, contract = _performance_contract_snapshot(root, str(performance_record.get("path")), state)
-    if contract_record.get("digest") != performance_record.get("digest"):
-        raise ValueError("performance contract digest does not match the selected workflow record")
-    if value.get("contract_id") != contract.get("id"):
-        raise ValueError("baseline contract_id does not match the performance contract")
-    contract_profile = contract.get("profile")
-    if not isinstance(contract_profile, dict):
-        raise ValueError("performance contract profile is missing")
-    contract_database = contract_profile.get("database")
-    if not isinstance(contract_database, dict):
-        raise ValueError("performance contract database profile is missing")
-    expected_databases = {f"{contract_database.get('engine')}:{contract_database.get('version')}"}
-    release = current_profile.get("release")
-    if isinstance(release, dict) and isinstance(release.get("tested_minor"), str) and release["tested_minor"].strip():
-        expected_databases.add(f"{contract_database.get('engine')}:{release['tested_minor']}")
-    if value["environment"].get("database") not in expected_databases:
-        raise ValueError("baseline.environment.database does not match the performance contract database")
-    baseline_profile = value.get("profile")
-    if (
-        not isinstance(baseline_profile, dict)
-        or baseline_profile.get("id") != contract_profile.get("id")
-        or str(baseline_profile.get("version")) != str(contract_profile.get("version"))
-    ):
-        raise ValueError("baseline profile does not match the performance contract")
-    if contract_database.get("adapter_profile") != database_record.get("id"):
-        raise ValueError("performance contract database profile does not match the selected database profile")
-    baseline_spec = contract.get("baseline")
-    if not isinstance(baseline_spec, dict) or not isinstance(baseline_spec.get("result"), str):
-        raise ValueError("performance contract must bind a baseline.result path")
-    if project_path(root, baseline_spec["result"], "baseline result") != path:
-        raise ValueError("baseline path does not match the performance contract")
-    workload = contract.get("workload")
-    dataset = workload.get("dataset") if isinstance(workload, dict) else None
-    if not isinstance(dataset, dict) or value.get("dataset_rows") != dataset.get("rows"):
-        raise ValueError("baseline.dataset_rows does not match the performance contract")
-
-    return {
-        "path": Path(relative).as_posix(),
-        "digest": digest_bytes(raw),
-        "contract_path": performance_record["path"],
-        "contract_digest": performance_record["digest"],
-        "database_profile": database_record["id"],
-        "database_profile_version": str(database_record.get("version")),
-        "database_profile_path": database_record["path"],
-        "database_profile_digest": database_record["digest"],
-        "dataset_digest": dataset_digest,
-        "dataset_rows": value["dataset_rows"],
-        "commit": commit,
-        "slice_id": active["id"],
-    }
+    return performance_contract_snapshot(root, relative, state)[0]
 
 
 def require_record_profile(record: dict[str, Any], state: dict[str, Any], label: str, *, optional: bool = False) -> None:
+    if optional and record.get("profile") in (None, "") and record.get("profile_version") in (None, ""):
+        return
     technology = state.get("technology_profile")
     if not isinstance(technology, dict):
-        if optional and not record.get("profile") and not record.get("profile_version"):
-            return
         raise ValueError("technology_profile must be selected before confirming UI records")
     if record.get("profile") != technology.get("id") or str(record.get("profile_version")) != str(technology.get("version")):
         raise ValueError(f"{label} profile does not match selected technology_profile")
@@ -352,6 +273,56 @@ def active_slice(state: dict[str, Any]) -> dict[str, Any]:
     return value
 
 
+def confirmed_design(root: Path, state: dict) -> dict:
+    record = state.get("design_artifact")
+    if not isinstance(record, dict) or not isinstance(record.get("path"), str):
+        raise ValueError("missing design_artifact; use confirm-design --artifact with the user's structural decision")
+    arch, digest = read_design(project_path(root, record["path"], "slice design"), state)
+    if digest != record.get("digest"):
+        raise ValueError("slice design changed since confirmation; compare the change and confirm-design again")
+    return arch
+
+
+def performance_inputs(root: Path, state: dict) -> tuple[dict, dict]:
+    record = require_object(state, "performance_contract")
+    profile = require_object(state, "database_profile")
+    # Comparing the bound contract uses the same selected bytes as the performance CLI.
+    scripts = Path(__file__).resolve().parents[2] / "performance-loop" / "scripts"
+    if str(scripts) not in sys.path:
+        sys.path.insert(0, str(scripts))
+    from performance_gate import load_selected_profile_at
+    selected = load_selected_profile_at(project_path(root, profile["path"], "database profile"), profile)
+    _, contract = performance_contract_snapshot(root, record["path"], state, selected)
+    return contract, selected
+
+
+def verification_snapshot(root: Path, state: dict, revision: str) -> dict:
+    head = current_commit(root, revision, "verification commit")
+    result = {"commit": head, "slice_id": active_slice(state)["id"], "design_digest": state["design_artifact"]["digest"],
+              "technology_digest": digest_json(require_object(state, "technology_profile"))}
+    if state.get("performance_contract") is not None:
+        contract, profile = performance_inputs(root, state)
+        from compare_budget import compare_selected
+        comparison = compare_selected(root, state, contract, profile)
+        if not comparison["ok"]:
+            raise ValueError(f"performance budget failed: {comparison['failures'][0]}")
+        result["baseline_digest"] = comparison["baseline_digest"]
+    else:
+        check_worktree(root, [".ddd/workflow-state.json"])
+    check_modules(root, confirmed_design(root, state))
+    return result
+
+
+def inspect_imports(root: Path, state: dict, source: str, tested: str | None = None) -> int:
+    data = sys.stdin.read() if source == "-" else project_path(root, source, "imports").read_text(encoding="utf-8-sig")
+    report = json.loads(data)
+    if tested is not None:
+        if not isinstance(report, dict) or current_commit(root, report.get("commit"), "import report commit") != tested:
+            raise ValueError("verification needs resolved imports from the tested commit")
+    imports = report.get("imports") if isinstance(report, dict) else report
+    return check_imports(confirmed_design(root, state), imports)
+
+
 def check(
     state: dict[str, Any],
     target: str,
@@ -363,6 +334,8 @@ def check(
 
     gates = require_object(state, "gates")
     current_slice = state.get("active_slice")
+    if gates.get("slice_approval") == "approved":
+        candidate_id(state, approved=True)
 
     if target == "domain-design":
         if not isinstance(state.get("decisions"), list):
@@ -390,6 +363,8 @@ def check(
         return "domain_design must be confirmed"
     if gates.get("slice_approval") != "approved":
         return "slice_approval must be approved"
+    if root is not None:
+        confirmed_design(root, state)
 
     if target in {"slice-approval", "technology"}:
         return None
@@ -402,6 +377,13 @@ def check(
     if target == "performance":
         if gates.get("technology_profile") != "selected":
             return "technology_profile must be selected before recording performance evidence"
+        return None
+    if target == "baseline" and root is not None:
+        if gates.get("technology_profile") != "selected":
+            return "technology_profile must be selected before baseline"
+        contract, _ = performance_inputs(root, state)
+        from compare_budget import preflight
+        preflight(root, state, contract)
         return None
     if target == "ui-design":
         if gates.get("technology_profile") != "selected":
@@ -439,9 +421,11 @@ def check(
         ):
             return "domain design needs an answered user_decision before scaffold"
         return None
-    if target == "delivery" and gates.get("technology_profile") != "selected":
-        return "technology_profile must be selected"
+    if target == "delivery" and (gates.get("technology_profile") != "selected" or not isinstance(state.get("technology_profile"), dict)):
+        return "technology_profile must be selected and recorded"
     if target == "delivery" and root is not None:
+        if state.get("performance_contract") is not None:
+            performance_inputs(root, state)
         ui_plan_path = root / ".ddd" / "ui-plan.yaml"
         ui_plan = project_yaml(root, ".ddd/ui-plan.yaml", "ui-plan.yaml") if ui_plan_path.exists() else None
         if isinstance(ui_plan, dict) and ui_plan.get("status") != "confirmed":
@@ -452,7 +436,7 @@ def check(
         if gates.get("delivery") == "verified" and gates.get("review", "not_started") == "blocked":
             return None
         return "delivery must be in_progress or blocked, or verified with a blocked review"
-    if target == "review":
+    if target in {"review", "complete"}:
         if gates.get("technology_profile") != "selected":
             return "technology_profile must be selected"
         ui_design_confirmed = gates.get("ui_design", "not_started") == "confirmed"
@@ -471,6 +455,17 @@ def check(
                     return f"{reason} for a UI review"
         if gates.get("delivery") != "verified":
             return "delivery must be verified before review"
+        if root is None:
+            return "verification needs the target project path"
+        verified = state.get("verification")
+        if not isinstance(verified, dict):
+            return "verified commit is missing; rerun verification at HEAD"
+        if verification_snapshot(root, state, verified.get("commit")) != verified:
+            return "verification evidence has changed; rerun verification at HEAD"
+        if target == "complete":
+            if gates.get("review") != "passed" or state.get("reviewed_commit") != verified["commit"]:
+                return "independent review must be passed on the verified commit before closing the slice"
+            return None
         if gates.get("review", "not_started") not in {"not_started", "blocked"}:
             return "review must be not_started or blocked"
     return None
@@ -514,6 +509,8 @@ def require_evidence(args: argparse.Namespace) -> str:
         return evidence
     if args.transition in USER_TRANSITIONS:
         raise ValueError("--evidence is required for a user decision transition")
+    if args.transition in {"verify", "pass-review", "block-review"}:
+        raise ValueError("--evidence must name the verification results or independent review report")
     return f"mechanical transition: {args.transition}"
 
 
@@ -543,14 +540,16 @@ def apply_transition(state: dict[str, Any], args: argparse.Namespace, state_path
     root = project_root_from_state(state_path) if state_path is not None else None
 
     if transition == "record-decision":
-        if gates.get("domain_design") != "draft":
-            raise ValueError("cannot record a decision after domain design is confirmed; reset the slice first")
         decisions = state.get("decisions")
         if not isinstance(decisions, list):
             raise ValueError("decisions must be an array")
         decision = next((item for item in decisions if isinstance(item, dict) and item.get("id") == args.decision_id), None)
         if decision is None:
             raise ValueError(f"decision not found: {args.decision_id}")
+        if gates.get("domain_design") != "draft" and not (
+            decision.get("kind") == "architecture" and decision.get("status") == "pending"
+        ):
+            raise ValueError("confirmed decision is closed; record a pending architecture correction explicitly")
         if not (args.answer or "").strip():
             raise ValueError("--answer is required for record-decision")
         decision.update({"status": "answered", "source": "user_decision", "answer": args.answer.strip(), "evidence": evidence})
@@ -575,11 +574,22 @@ def apply_transition(state: dict[str, Any], args: argparse.Namespace, state_path
             raise ValueError(f"business artifact not found: {state['business_artifact']}")
         gates.update({"business_discovery": "confirmed", "phase": "domain_design"})
     elif transition == "confirm-design":
-        if gates.get("domain_design") != "draft":
-            raise ValueError("domain_design must be draft before confirm-design")
+        if gates.get("domain_design") not in {"draft", "confirmed"} or root is None:
+            raise ValueError("confirm-design needs the current design and target project")
         if state.get("control_mode", "human_led") == "human_led" and gates.get("business_discovery", "not_started") != "confirmed":
             raise ValueError("business_discovery must be confirmed in human_led mode before confirm-design")
-        gates.update({"domain_design": "confirmed", "phase": "slice_approval"})
+        slice_id = candidate_id(state, approved=gates.get("slice_approval") == "approved")
+        existing = state.get("design_artifact") or {}
+        relative = args.artifact or existing.get("path") or f".ddd/designs/{slice_id}.md"
+        path = project_path(root, relative, "slice design")
+        _, digest = read_design(path, state)
+        state["design_artifact"] = {"path": path.relative_to(root).as_posix(), "digest": digest}
+        if gates.get("slice_approval") != "approved":
+            gates.update({"domain_design": "confirmed", "phase": "slice_approval"})
+        elif existing != state["design_artifact"] and gates.get("delivery") == "verified":
+            gates.update({"delivery": "in_progress", "review": "not_started", "phase": "delivery"})
+            state.pop("verification", None)
+            state.pop("reviewed_commit", None)
     elif transition == "approve-slice":
         if gates.get("domain_design") != "confirmed":
             raise ValueError("domain_design must be confirmed before approve-slice")
@@ -587,6 +597,14 @@ def apply_transition(state: dict[str, Any], args: argparse.Namespace, state_path
             raise ValueError("slice_approval must be pending before approve-slice")
         if not (args.slice_id or "").strip():
             raise ValueError("--slice-id is required for approve-slice")
+        if root is None or candidate_id(state) != args.slice_id.strip():
+            raise ValueError("approved slice id must match scope.current_slice_candidate")
+        confirmed_design(root, state)
+        candidate = state["scope"]["current_slice_candidate"]
+        if candidate.get("status") in {"deferred", "blocked"}:
+            raise ValueError("slice candidate cannot be deferred or blocked when approving it")
+        if "status" in candidate:
+            candidate["status"] = "approved"
         state["active_slice"] = {"id": args.slice_id.strip(), "name": (args.slice_name or args.slice_id).strip()}
         if args.requires_database is not None:
             state["active_slice"]["requires_database"] = bool(args.requires_database)
@@ -597,6 +615,9 @@ def apply_transition(state: dict[str, Any], args: argparse.Namespace, state_path
             raise ValueError("domain design and slice approval must be complete before select-profile")
         if gates.get("technology_profile") != "pending":
             raise ValueError("technology_profile must be pending before select-profile")
+        candidate_id(state, approved=True)
+        if root is not None:
+            confirmed_design(root, state)
         components = parse_components(args.component)
         if components:
             profile_id = (args.profile_id or "project-components").strip()
@@ -611,7 +632,7 @@ def apply_transition(state: dict[str, Any], args: argparse.Namespace, state_path
             state["technology_profile"]["components"] = components
         gates.update({"technology_profile": "selected", "phase": "delivery"})
     elif transition == "select-database-profile":
-        reason = check(state, "database-profile")
+        reason = check(state, "database-profile", root)
         if reason:
             raise ValueError(reason)
         if not (args.database_profile_id or "").strip() or not (args.database_profile_version or "").strip():
@@ -631,14 +652,18 @@ def apply_transition(state: dict[str, Any], args: argparse.Namespace, state_path
             raise ValueError(reason)
         if not isinstance(state.get("database_profile"), dict):
             raise ValueError("database_profile must be selected before record-performance")
-        if isinstance(state.get("performance_contract"), dict):
-            raise ValueError("performance_contract must not already be recorded")
-        root = project_root_from_state(state_path) if state_path is not None else None
         if root is None:
             raise ValueError("record-performance requires a workflow ledger path")
+        existing = state.get("performance_contract")
         relative = (args.performance_record or f".ddd/performance/{active_slice(state)['id']}.yaml").strip()
-        record = performance_contract_from_file(root, relative, state)
+        if existing and (not args.performance_record or relative != existing["path"] or not args.evidence):
+            raise ValueError("to revise the recorded contract, name its existing --performance-record and the correction evidence")
+        record = performance_contract_from_file(root, relative, {**state, "performance_contract": None})
         state["performance_contract"] = record
+        if existing != record and gates.get("delivery") == "verified":
+            gates.update({"delivery": "in_progress", "review": "not_started", "phase": "delivery"})
+            state.pop("verification", None)
+            state.pop("reviewed_commit", None)
     elif transition == "start-delivery":
         reason = check(state, "delivery", project_root_from_state(state_path) if state_path is not None else None)
         if reason:
@@ -647,36 +672,53 @@ def apply_transition(state: dict[str, Any], args: argparse.Namespace, state_path
             raise ValueError("delivery must be not_started before start-delivery")
         gates.update({"delivery": "in_progress", "review": "not_started", "phase": "delivery"})
     elif transition == "verify":
-        if gates.get("delivery") not in {"in_progress", "blocked"}:
-            raise ValueError("delivery must be in_progress or blocked before verify")
+        if gates.get("delivery") not in {"in_progress", "blocked", "verified"} or root is None:
+            raise ValueError("start delivery before verifying the tested commit")
+        reason = check(state, "delivery", root)
+        if reason:
+            raise ValueError(reason)
+        snapshot = verification_snapshot(root, state, args.commit)
+        if args.imports:
+            edges = inspect_imports(root, state, args.imports, snapshot["commit"])
+            evidence += f" ({edges} observed cross-module imports checked)"
+        if gates.get("delivery") == "verified" and snapshot == state.get("verification"):
+            raise ValueError("this commit and evidence are already verified")
+        state["verification"] = snapshot
+        state.pop("reviewed_commit", None)
         gates.update({"delivery": "verified", "review": "not_started", "phase": "verification"})
     elif transition == "block":
-        if gates.get("delivery") not in {"in_progress", "blocked"}:
-            raise ValueError("delivery must be in_progress or blocked before block")
+        if gates.get("delivery") not in {"in_progress", "blocked", "verified"}:
+            raise ValueError("start delivery before recording a failed check")
+        state.pop("verification", None)
+        state.pop("reviewed_commit", None)
         gates.update({"delivery": "blocked", "review": "not_started", "phase": "verification"})
     elif transition == "start-repair":
-        if check(state, "repair"):
-            raise ValueError(check(state, "repair"))
+        reason = check(state, "repair", root)
+        if reason:
+            raise ValueError(reason)
+        state.pop("verification", None)
+        state.pop("reviewed_commit", None)
         gates.update({"delivery": "in_progress", "review": "not_started", "phase": "repair"})
-    elif transition == "pass-review":
-        reason = check(state, "review", project_root_from_state(state_path) if state_path is not None else None)
+    elif transition in {"pass-review", "block-review"}:
+        reason = check(state, "review", root)
         if reason:
             raise ValueError(reason)
-        gates.update({"review": "passed", "phase": "verification"})
-    elif transition == "block-review":
-        reason = check(state, "review", project_root_from_state(state_path) if state_path is not None else None)
-        if reason:
-            raise ValueError(reason)
-        gates.update({"review": "blocked", "phase": "verification"})
+        inspected = current_commit(root, args.commit, "reviewed commit")
+        if inspected != state["verification"]["commit"]:
+            raise ValueError("reviewed commit differs from the verified commit")
+        state["reviewed_commit"] = inspected
+        gates.update({"review": "passed" if transition == "pass-review" else "blocked", "phase": "verification"})
     elif transition == "reset-slice":
-        if gates.get("delivery") != "verified":
-            raise ValueError("delivery must be verified before reset-slice")
-        if gates.get("review", "not_started") != "passed":
-            raise ValueError("review must be passed before reset-slice")
+        reason = check(state, "complete", root)
+        if reason:
+            raise ValueError(reason)
         gates.update({"phase": "discovery", "domain_design": "draft", "slice_approval": "pending", "technology_profile": "pending", "delivery": "not_started", "review": "not_started"})
         for field in ("ui_system", "ui_practices", "ui_design"):
             gates.pop(field, None)
         state["active_slice"] = None
+        state["scope"]["current_slice_candidate"] = None
+        for field in ("design_artifact", "verification", "reviewed_commit"):
+            state.pop(field, None)
         state.pop("technology_profile", None)
         state.pop("database_profile", None)
         state.pop("performance_contract", None)
@@ -697,6 +739,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--decision-id")
     parser.add_argument("--answer")
     parser.add_argument("--artifact")
+    parser.add_argument("--commit", help="commit SHA captured when the checks or review began")
+    parser.add_argument("--imports", help="validate the dependency tool output at delivery check or verify; use - for stdin")
     parser.add_argument("--slice-id")
     parser.add_argument("--slice-name")
     parser.add_argument("--requires-database", action=argparse.BooleanOptionalAction, default=None)
@@ -714,11 +758,17 @@ def main() -> int:
     args = build_parser().parse_args()
     try:
         state = read_state(args.state)
+        if args.imports and args.require != "delivery" and args.transition != "verify":
+            return fail("--imports is supported for the delivery check and verify")
         if args.require:
-            reason = check(state, args.require, project_root_from_state(args.state))
+            root = project_root_from_state(args.state)
+            reason = check(state, args.require, root)
             if reason:
                 return fail(reason)
-            emit({"allowed": True, "require": args.require})
+            result = {"allowed": True, "require": args.require}
+            if args.imports:
+                result["checked_edges"] = inspect_imports(root, state, args.imports)
+            emit(result)
             return 0
         if args.transition == "record-decision" and not (args.decision_id or "").strip():
             return fail("--decision-id is required for record-decision")
@@ -726,7 +776,7 @@ def main() -> int:
         write_state(args.state, state)
         emit({"allowed": True, "transition": result})
         return 0
-    except ValueError as exc:
+    except (ValueError, OSError) as exc:
         return fail(str(exc))
 
 

@@ -17,11 +17,11 @@ python ddd-core/scripts/workflow_gate.py --state .ddd/workflow-state.json --requ
 
 A non-zero result is a hard stop. The ledger must show `domain_design: confirmed`, `slice_approval: approved`, an exact `active_slice`, `technology_profile: selected`, and `delivery: verified`. For a UI slice, the confirmed UI records are the source of truth; their mirrored gate fields are optional summaries. If the review gate is `blocked`, the user must explicitly invoke this skill again with new evidence; do not silently rerun it.
 
-The user must supply a fixed point such as a commit, branch, tag, merge-base, or `HEAD~5`. If it is missing, ask for exactly that one value and stop.
+Use the review base the user already named for this slice, including the base of a PR they explicitly identified. Resolve it to a commit and verify the target matches the tested revision. If the evidence leaves the review range undetermined, ask for that one fixed point and stop.
 
 ## Process
 
-1. **Pin the review boundary.** Run `git rev-parse <fixed-point>`, capture `git diff <fixed-point>...HEAD`, and capture `git log <fixed-point>..HEAD --oneline`. A bad ref or empty diff stops the review before any axis runs.
+1. **Pin the review boundary.** Resolve the fixed point and verified HEAD to commit SHAs before inspection. Use those two SHAs throughout the diff and log. A bad ref, stale verification or empty diff stops the review.
 2. **Resolve the evidence.** Use the active slice, confirmed decisions, acceptance scenarios, `.ddd/ui-plan.yaml` when present, and the user's supplied spec path. Then search issue references in commit messages and `docs/`, `specs/`, and `.scratch/`. If no spec is available, say `no spec available`; never invent one.
 3. **Load the standards.** Read `AGENTS.md`, `CONTRIBUTING.md`, `CODING_STANDARDS.md`, `.ddd/GLOSSARY.md` or `.ddd/GLOSSARY-MAP.md`, the selected technology profile, relevant `ddd-core/rules`, and local conventions nearest to changed files. A repository rule overrides a heuristic.
 4. **Load the review profile.** Use `.ddd/review-profile.yaml` when it exists; otherwise use [the bundled default](profiles/default.yaml). Validate a project profile before reviewing:
@@ -35,7 +35,7 @@ The user must supply a fixed point such as a commit, branch, tag, merge-base, or
    For every claimed behavior, check that the evidence reaches the real public seam and uses production-shaped inputs and types. A hand-built fake that bypasses an adapter, mapper, transport, or error conversion does not verify the corresponding requirement.
    - **Standards:** repository rules, codebase vocabulary, public seam conventions, and Fowler smell heuristics. Smells are labelled judgement calls; documented rules are hard findings.
    - **Spec:** missing or partial requirements, unrequested behaviour, and behaviour that appears implemented incorrectly. Cite the decision or spec evidence for every finding.
-   - **DDD:** active-slice boundary, confirmed invariants, actor/command ownership, domain/adapter separation, terminology, deferred-capability isolation, and evidence traceability.
+   - **DDD:** compare the actual tree with the confirmed context map. Trace one changed entrypoint through the use case, port and adapter where applicable. Cite real paths, imports and signatures for the allowed direction, public cross-context calls, database-handle ownership and SQL placement. Check invariants, terminology and isolation of deferred work. A missing agreed module or forbidden dependency is a finding even when behavior tests pass.
    - **UI:** only when the slice has a UI plan. Check the confirmed UI system's token, theme, layout, responsive, accessibility, and visual-state contract; the confirmed framework practice profile; library-first component selection; component responsibility; state ownership; wrapper reasons; generated-file contract; template provenance and source-to-target adaptation; and reuse of the project's ProComponents or equivalent primitives.
    - **Performance:** when applicable, compare the diff with the confirmed performance contract and database adaptation record. Check workload assumptions, p50/p95/p99 budgets, throughput/error/resource limits, query projections, indexes and sort order, pagination, N+1 behavior, batch bounds, transaction and lock scope, timeouts, pool usage, migration impact, vendor-native capabilities, and reproducible plan/baseline evidence. A recommendation is not a pass when the contract or evidence is missing.
    - **Custom:** evaluate every enabled project check in the configured profile, including its path scope and evidence source.
@@ -43,10 +43,10 @@ The user must supply a fixed point such as a commit, branch, tag, merge-base, or
 7. **Close one review transition.** If there are no open blocking findings and the required evidence is present, apply exactly one transition:
 
    ```text
-   python ddd-core/scripts/workflow_gate.py --state .ddd/workflow-state.json --transition pass-review --evidence "<report path or concise evidence>"
+   python ddd-core/scripts/workflow_gate.py --state .ddd/workflow-state.json --transition pass-review --commit <inspected-sha> --evidence "<report path>"
    ```
 
-   Otherwise apply exactly one `block-review` transition with the report path and the blocking evidence. Never combine a review result with a repair, design confirmation, slice approval, or next-slice transition.
+   Otherwise apply `block-review --commit <inspected-sha>` with the report path and blocking evidence. A changed HEAD requires renewed delivery verification and a fresh review of the changed range.
 
 ## Output contract
 

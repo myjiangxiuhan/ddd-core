@@ -42,4 +42,6 @@ Descriptions are one-line summaries and should normally stay at or below 160 cha
 
 Every change to a skill must update its matching `agents/openai.yaml`, preserve the invocation axis, run `ddd-core/scripts/skill_lint.py`, and add or update a regression test when behavior or a gate changes.
 
+For changes to the pace of an interview, replay the relevant [conversation cases](../tests/interaction_cases.md) against the user's next turn. Check both the artifact produced and the decisions that remain theirs.
+
 The contract is a repository maintenance rule, not a project workflow gate. Do not add a ledger field, user approval, or transition just to enforce skill wording or composition. A new gate requires a real user-owned product, domain, technology, or safety decision.

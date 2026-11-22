@@ -1,43 +1,36 @@
 ---
-rule_version: "6"
+rule_version: "7"
 id: ddd.interaction
 ---
 
-# Lightweight interaction rules
+# Interaction and ownership
 
-The workflow ledger records where the work is. It is a coordination aid, not a second conversation. User-invoked skills are the only entrypoints that can start a workflow; model-invoked skills provide reusable methods inside the active entrypoint.
+User-invoked skills own their workflow. Model-invoked methods return evidence or a proposed question to that owner. The owning skill speaks once for the whole turn.
+
+## Before asking
+
+Use the user's current words, prior answers for this case, confirmed records and repository facts. A direct choice answers the decision it names. A lockfile establishes an installed version. A recommendation stays `agent_recommendation` until the user adopts it. When new evidence conflicts with a prior decision, show exactly what changed.
+
+Produce whatever the evidence already supports in the current invocation. Put unknowns that can wait in the draft as `pending`. If no user decision blocks the current result, return it with zero questions. If a material choice blocks it, ask the smallest question whose answer changes that result. Normally ask at most one, even when vocabulary and design methods both see gaps. Batch independent blocking decisions when the user asks to settle them together. Required approvals stay separate.
+
+A request such as “先整理”, “只记录”, or “到这里” ends the interview for this turn. Return the supported draft and any consequential unknown. A requested coaching turn can still offer one concrete prompt. On “继续”, resume the existing work at its recorded stage. Silence, uncertainty and a request for a draft never supply approval.
 
 ## Core pauses
 
-Keep only the pauses that protect a material change:
-
-1. **Business understanding** — the user supplies or confirms the business mainline when the domain is unclear.
-2. **Slice design** — the user confirms the current technology-neutral slice and its boundaries.
-3. **Technology choice** — the user explicitly chooses the application profile before implementation.
-4. **Implementation and review** — the user explicitly invokes delivery, repair, or review.
-
-Database profiles, performance contracts, templates, and baselines are supporting records. Their confirmed status and user evidence live in the record itself; a tool may bind a digest snapshot for collaboration, but it must not add a second approval transition. UI system/practice/plan records are the design artifacts for the slice; a UI tool reads the record itself rather than requiring a mirrored gate field or another top-level approval ceremony.
-
-## Allowed movement
-
-| Current situation | Explicit user action | Result |
+| Current state | Explicit user action | Result |
 | --- | --- | --- |
-| missing or `new` ledger | invoke `$ddd-core` or `$business-lab` | create a scope or business draft |
-| business draft | confirm or correct the mainline | mark the business record `confirmed` |
-| domain draft | confirm or correct the slice design | mark `domain_design: confirmed` |
-| confirmed design | name one slice and choose the application components | set `active_slice` and `technology_profile: selected` |
-| selected profile | invoke `$delivery-loop` | set `delivery: in_progress` and implement one slice |
-| delivery failure | invoke `$repair-loop` | reproduce and repair one confirmed failure |
-| verified delivery | invoke `$code-review` | report standards/spec findings and set review status |
+| Business mainline shown as a draft | Confirm that mainline | `business_discovery: confirmed` |
+| Current slice design shown, including its structure | Confirm that design | `domain_design: confirmed` |
+| Confirmed design | Separately approve one named slice | `slice_approval: approved` and set `active_slice` |
+| Approved slice | Select the application components in `$adapter-kit` | `technology_profile: selected` |
+| Selected profile | Invoke `$delivery-loop` | Implement the active slice |
+| Confirmed delivery failure | Invoke `$repair-loop` | Reproduce and repair one failure |
+| Verified delivery | Invoke `$code-review` | Independently review the verified commit |
 
-User decision transitions require explicit `--evidence`; mechanical transitions may use a concise generated history note. The evidence and resulting history entry stay in the project so collaborators can review them together. A workflow does not need a separate “start” transition before it records its first artifact.
+Record the user's explicit evidence for the particular transition. A correction changes the draft. Confirm the corrected version when the user explicitly accepts it. Internal draft writes, start markers and evidence snapshots can occur in the owning invocation.
 
-## Rules
+Supporting UI, template, database and performance records carry their own scope, status and user evidence. Reuse a confirmed record where its scope, version and material choices still match. A change to those choices goes back to its owner. A slice-specific approval applies to that slice alone.
 
-- User-invoked skills do not auto-chain another user-invoked skill. They state the next explicit command and stop.
-- A model-invoked skill cannot make a material product or technology decision, write `user_decision`, or advance a workflow gate.
-- Keep `user_decision`, `agent_recommendation`, `agent_inference`, and `pending` distinct.
-- A draft, research note, test result, or green build is evidence; it is not a user decision unless the user says so.
-- If the ledger is missing, malformed, or contradictory, report the exact blocker and stop. Do not repair it from inference.
-- Do not introduce cryptographic approval, external trust directories, receipt chains, or private-key handoffs for ordinary workflow pauses. Use a project record, a concise evidence line, and the normal Git review history.
-- Do not create a new ledger gate merely to enforce a skill-writing rule. Add one only for a real user-owned product, domain, technology, or safety decision.
+## Stop
+
+Report the exact blocker if a required ledger or record is missing, malformed or contradictory. End with the result or the precise next explicit action. Another user-invoked skill starts only when the user invokes it. Keep decisions in the project and use its normal Git history.

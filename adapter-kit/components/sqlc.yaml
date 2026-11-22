@@ -1,6 +1,7 @@
 schema_version: "1"
 id: sqlc
 kind: data_access
+access_roles: [query_layer]
 version: project-selected
 selection: required
 language: go

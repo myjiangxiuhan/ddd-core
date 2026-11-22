@@ -14,6 +14,8 @@ DDD_SCRIPTS = Path(__file__).resolve().parents[2] / "ddd-core" / "scripts"
 if str(DDD_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(DDD_SCRIPTS))
 from record_utils import digest_file, digest_json  # type: ignore  # noqa: E402
+from workflow_gate import confirmed_design
+from slice_design import candidate_id
 
 
 PLACEHOLDER_RE = re.compile(r"{{\s*([A-Za-z_][A-Za-z0-9_]*)\s*}}")
@@ -517,6 +519,11 @@ def validate_project_gate(
             raise ConfigError(f"workflow gate {field} must be {expected}")
     if gates.get("phase") != "delivery":
         raise ConfigError("workflow gate phase must be delivery")
+    try:
+        candidate_id(state, approved=True)
+        confirmed_design(root.resolve(), state)
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from exc
     if requires_database:
         require_backend_database_gate(gates, state)
     decisions = state.get("decisions")

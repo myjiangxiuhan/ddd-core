@@ -1,11 +1,11 @@
 ---
-rule_version: "1"
+rule_version: "2"
 id: business-lab.mainline
 ---
 
 # Business mainline practice
 
-Start with the user's words. Do not begin with entities or tables.
+Start with the user's words. Reuse the recorded `business_artifact` for this case. The default mainline is `.ddd/business/mainline.md`. Alongside it, use `story.md` for source quotes, `cards.yaml` for stable card IDs, `mainline.mmd` for a requested drawing, `questions.md` for open issues and `term-candidates.md` for unresolved words. Create each supporting file when the case has content for it.
 
 ## Story
 
@@ -16,29 +16,15 @@ Start with the user's words. Do not begin with entities or tables.
 - Concrete example:
 - Evidence source:
 
-## Guided question log
+## Open questions
 
-Record the user's answer before normalizing it. A blank answer remains `pending`.
-
-| # | question | user's words | normalized observation | status |
-| --- | --- | --- | --- | --- |
-| 0 | Which concrete case are we following? |  |  | pending |
-| 1 | Who initiates, executes, benefits, and has authority? What object is affected? |  |  | pending |
-| 2 | What real business event starts it? |  |  | pending |
-| 3 | What outcome counts as complete, and who confirms it? |  |  | pending |
-| 4 | Which business changes cannot be skipped? |  |  | pending |
-| 5 | Who performs each action or decision? |  |  | pending |
-| 6 | What changes in the business world after each step? |  |  | pending |
-| 7 | Which value, right, obligation, or important information changes? |  |  | pending |
-| 8 | Where can it be refused, expire, repeat, cancel, retry, compensate, or require judgement? |  |  | pending |
+Keep only unresolved points relevant to this case, with the words or evidence needed to settle them. Use the [question ladder](question-ladder.md) when the user wants guidance.
 
 ## Mainline sentences
 
-Write five to nine sentences with one business change per sentence:
+Write one sentence per observed business change. Short cases can end after one or two changes.
 
-1. `[actor] [does something]`, causing `[business event]`.
-2. `[actor] [decides or confirms something]`, causing `[business event]`.
-3. `[actor] [fulfills or rejects the promise]`, causing `[business event]`.
+`[actor] [does something]`, causing `[observable change]`.
 
 Mark unknowns as `[question: ...]`; do not smooth them over.
 
@@ -46,9 +32,7 @@ Mark unknowns as `[question: ...]`; do not smooth them over.
 
 | id | kind | wording from user | owner/authority | evidence | status |
 | --- | --- | --- | --- | --- | --- |
-| C1 | trigger |  |  |  | pending |
-| C2 | business_event |  |  |  | pending |
-| C3 | policy |  |  |  | pending |
+| C1 |  |  |  |  |  |
 
 Kinds are `trigger`, `command`, `business_event`, `policy`, `actor`, `read`, and `question`.
 
@@ -56,9 +40,7 @@ Kinds are `trigger`, `command`, `business_event`, `policy`, `actor`, `read`, and
 
 | branch | starts after | user-named rule | outcome | status |
 | --- | --- | --- | --- | --- |
-| refusal |  |  |  | pending |
-| cancellation |  |  |  | pending |
-| retry/compensation |  |  |  | pending |
+|  |  |  |  |  |
 
 ## Boundary candidates
 

@@ -44,8 +44,8 @@ Typical sources can include Vben Admin, Ant Design Pro examples, `xxx-admin` pro
 1. For `inspect`, read the pinned source and local research context. For `extract` or `create`, read the selected profile, applicable UI records, source, and local precedent.
 2. For `inspect`, write one cited note under `.ddd/template-sources/` and stop.
 3. For `extract` or `create`, draft `.ddd/templates/<template-id>.yaml` and any clean-room template files under `.ddd/templates/<template-id>/`. Keep the record `status: draft` and show every file and placeholder.
-4. Ask the independent frontier, normally 1-4 questions: target scope, source adaptation, slots/regions, variables, license handling, and generator kind. Do not select a template boundary because the reference looks polished.
-5. After the user confirms or corrects the pattern, compute `file_digests` for every `template_file` and `source_evidence_digests` for every provenance note, change the record to `status: confirmed`, and register it under the selected profile's `generators.template` section in `.ddd/scaffold.yaml` with matching `record`, `file_digests`, and `source_evidence_digests` back to the same file. `$scaffold-kit` compares the registration, current template files, and provenance notes with the confirmed record before it can generate.
+4. Use the target profile, approved UI roles, source license and the requested generator kind to fill the draft. Ask about an unresolved adaptation only if choosing it changes the template contract.
+5. A correction updates the draft. Once the user explicitly accepts the displayed pattern, record that evidence, compute `file_digests` for every `template_file` and `source_evidence_digests` for every provenance note, and mark the record `confirmed`. Register it under the selected profile's `generators.template` in `.ddd/scaffold.yaml` with matching `record`, `file_digests` and `source_evidence_digests`. `$scaffold-kit` checks those against the current files before it can generate.
 6. Run `scaffold.py check`, `describe`, and a dry-run `generate template ...`. Stop. The user must invoke `$scaffold-kit` explicitly to apply it.
 
 ## Output contract

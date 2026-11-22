@@ -10,9 +10,9 @@ This is a user-invoked synthesis step. Use it after discovery or wayfinding when
 ## Process
 
 1. Read the workflow ledger, `.ddd/GLOSSARY.md` or `.ddd/GLOSSARY-MAP.md`, ADRs, and the confirmed conversation evidence. Use canonical terms; if a term is ambiguous, stop and use `$domain-modeling` before writing the spec.
-2. Identify the highest public seam at which the behavior can be tested. If the seam is new or disputed, show the alternatives and ask one question before writing the spec.
+2. Link the confirmed slice design when present. Carry its context owners, allowed dependencies and ports through the handoff. Identify the highest public seam for testing. If the seam is disputed, show the alternatives and ask one question.
 3. Write one concise spec containing: problem, outcome, user stories, user-owned decisions, domain rules, test decisions, performance constraints and measurement seam when material, non-goals, deferred capabilities, and unresolved questions. Do not include stale file paths or implementation snippets. Keep database-specific SQL and index choices in the later performance adapter record.
-4. Mark the spec `draft` and ask the user to confirm the seam and scope. Persist `confirmed` only after explicit confirmation.
+4. Return the existing confirmed spec when the decisions, seam and scope still match. For a new or changed spec, show the draft and obtain explicit confirmation of that version.
 5. Stop. The next explicit step is `$to-slices` or a bounded `$delivery-loop` when the work is small.
 
 ## Hard stops

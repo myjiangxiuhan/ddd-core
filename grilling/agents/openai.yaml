@@ -1,6 +1,6 @@
 interface:
   display_name: "Grilling"
-  short_description: "Ask the current independent decision frontier"
-  default_prompt: "Use the grilling method inside the active workflow; ask one independent question round and wait for my answers."
+  short_description: "Find the choice that blocks the current draft"
+  default_prompt: "Use $grilling inside the active workflow to reuse settled decisions, return what can be drafted and identify any question that blocks this result."
 policy:
   allow_implicit_invocation: true

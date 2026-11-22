@@ -1,6 +1,6 @@
 interface:
   display_name: "To Slices"
   short_description: "Plan vertical slices and blockers"
-  default_prompt: "Use $to-slices to break this confirmed spec into vertical slices with blockers and ask me to approve the breakdown."
+  default_prompt: "Use $to-slices to plan vertical slices from the confirmed spec or resume the approved breakdown at its current frontier."
 policy:
   allow_implicit_invocation: false

@@ -5,7 +5,7 @@ description: Collect version-pinned React, Vue, Angular, and UI-library guidance
 
 # ui-practices
 
-This is a user-invoked evidence and policy pause. It collects official framework and component-library practices, then records which ones this project will adopt. It prevents framework habits from becoming silent architecture decisions. `$ui-architecture` consumes the confirmed profile for one page or feature. The pause keeps the user in the design loop; it is not a cryptographic approval ceremony.
+This user-invoked skill records which framework and component-library practices the project adopts and the evidence behind them. `$ui-architecture` uses those practices when composing a page.
 
 ## Preconditions
 
@@ -17,7 +17,7 @@ python ddd-core/scripts/workflow_gate.py --state .ddd/workflow-state.json --requ
 
 A non-zero result is a hard stop when the active UI slice needs this practice record. The exact framework, version, component library, and target must come from the selected profile or repository evidence. If they are missing, route back to `$adapter-kit`; do not infer them from file extensions.
 
-An existing `.ddd/ui-practices.yaml` is evidence only. For a UI slice, the user still reviews and confirms it for the current selected profile; after `reset-slice` or a profile change, re-check it instead of silently reusing an old decision.
+Reuse the confirmed project practice record when its user evidence, selected UI components, installed versions and policies still match. On a new slice, check applicability before drafting. After a version change, inspect the relevant official guidance and show only the affected policies for review.
 
 ## Evidence collection
 
@@ -50,19 +50,19 @@ A wrapper requires a named responsibility, owner, public seam, reason, evidence,
 - **Vue:** declare props and emitted events explicitly, use slots for controlled content composition, use Composition API composables for reusable stateful logic, clean up side effects, and avoid mixins for new code. Use a component when visual layout and logic travel together.
 - **Angular:** prefer the version-supported standalone component model for new work, expose a narrow input/output or signal contract, keep presentation components focused, keep non-visual logic in services or focused helpers, and avoid complex template logic. Use the official CLI generator/profile contract instead of inventing files.
 
-These are evidence-backed defaults, not unconditional mandates. If the selected version or library differs, record the difference and ask the user whether to adopt it.
+Use the selected versions and confirmed policies to apply this order. If new guidance changes an adopted practice, show the consequence to the user.
 
 ## Process
 
-1. Inspect the ledger, selected profile, UI system, repository inventory, and official sources.
-2. Create or update `.ddd/ui-practices.yaml` with `draft` status, the component decision order, framework lens, library primitives, state/data rules, accessibility/testing expectations, deviations, and evidence.
-3. Ask the current independent frontier, normally 1-4 questions. Ask about material deviations or policies, not facts already established by sources.
-4. Show the draft in the same turn that it is written. On a later explicit confirmation or correction, change the record to `status: confirmed` and preserve the user's decision and evidence in the record. There is no second ledger confirmation step; the record and Git history are the shared review trail.
+1. Check the existing practice record, the selected profile and installed versions. Return the record when its scope, decisions and evidence still apply.
+2. For new or changed practices, inspect the UI system, relevant code and official sources. Draft the changes to component order, state ownership, accessibility, testing or deviations, with source evidence.
+3. Present a question only for a material policy choice the available evidence leaves open.
+4. Show new or revised practices together. Record explicit acceptance of the displayed draft with its user evidence.
 5. Tell the user to invoke `$ui-system` if the project UI system is not confirmed; otherwise `$ui-architecture` is the next explicit action. Never invoke another skill automatically.
 
 ## Output contract
 
-Return the evidence table, adopted practice profile, component decision order, framework-specific rules, library candidates, local precedents, deviations, unresolved decisions, exact `.ddd/ui-practices.yaml` path, and ledger state. Label every material item as `user_decision`, `agent_recommendation`, `agent_inference`, or `pending`.
+Keep the evidence table, adopted practice profile, component order, framework rules, library candidates, local precedents and deviations in `.ddd/ui-practices.yaml`. Label material items as `user_decision`, `agent_recommendation`, `agent_inference`, or `pending`. Return the record path and status, what changed or why it applies, and any decision the user needs to make.
 
 ## Hard stops
 

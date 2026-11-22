@@ -1,34 +1,14 @@
 ---
 name: grilling
-description: Ask the current independent decision frontier and wait before recomputing the next round.
+description: Find the user-owned decision blocking the current draft or result and help the owning skill resolve it.
 ---
 
 # grilling
 
-This is a model-invoked interview method. An active user-invoked workflow may call it to turn an unresolved design into a decision tree. It does not change the workflow ledger and does not replace `business-lab`'s one-question learning mode.
+This model-invoked method serves an active workflow. Read its requested outcome, the user's words and relevant existing decisions. Apply the [discovery question rules](../ddd-core/rules/grilling.md).
 
-## Process
-
-1. Build or read the decision tree. A node is one decision; a child depends on its parent.
-2. Compute the frontier: unanswered nodes whose prerequisites are settled.
-3. Ask the whole independent frontier in one numbered round, normally 1-4 questions. Give each a short title, options, consequences, and a clearly labeled recommendation when a default is useful.
-4. Wait for the user's answers. Record recommendations as `agent_recommendation`, never as `user_decision`.
-5. Recompute the frontier only after the answers arrive. Stop when the frontier is empty or when the active workflow reaches its own stop condition.
-
-Finding facts is the agent's job. Decisions about scope, business meaning, authority, invariants, public seams, and technology commitments belong to the user. Do not ask for facts that tools or project records can provide.
+Work out which missing answer would change the current result. Return the draftable work and any such question to the owner. A turn with sufficient evidence needs zero questions. The owner handles the conversation, decision evidence and workflow state.
 
 ## Stop
 
-- Stop after one question round; do not execute a downstream user-invoked skill.
-- Stop when a question depends on an unanswered question in the same round.
-- Stop and report the blocker when the ledger or evidence is missing or contradictory.
-
-## Output
-
-Return the current frontier, the questions asked, recommendations, settled decisions, newly unblocked questions, and the exact next user action. Do not promote an answer to a user gate.
-
-## Canonical rules
-
-- [`ddd-core/rules/skill-contract.md`](../ddd-core/rules/skill-contract.md)
-- [`ddd-core/rules/grilling.md`](../ddd-core/rules/grilling.md)
-- [`ddd-core/rules/keywords.md`](../ddd-core/rules/keywords.md)
+Return after identifying the current blocker or finding that the owner can proceed. Keep later branches in the decision tree. Follow the user's explicit coaching or batch preference within the owning workflow.

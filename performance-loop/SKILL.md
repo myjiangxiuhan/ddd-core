@@ -9,13 +9,13 @@ This is a user-invoked performance design and evidence workflow. It keeps perfor
 
 ## Invocation
 
-Use it after one active slice and the application technology components exist. Read [workflow state](../ddd-core/rules/workflow-state.md), [scope rules](../ddd-core/rules/scope.md), the active slice, the selected adapter components or compatibility preset, the database-profile catalog, and [the contract schema](references/contract-schema.md). If a database-backed question has no exact database profile, ask the user to choose one from the compatible family; do not turn that pause into a signing ceremony.
+Use it after one active slice and the application technology components exist. Read [workflow state](../ddd-core/rules/workflow-state.md), [scope rules](../ddd-core/rules/scope.md), the active slice, the selected adapter components or preset, and [the contract schema](references/contract-schema.md). Draft workload and budget from the available evidence. For database adaptation, SQL or a database baseline, use the selected exact database profile. If the user explicitly names a compatible profile, record that choice in this invocation. Ask only when the operation requires a profile the user has yet to select.
 
 If the question is still about whether a design can work, use `$prototype-loop` for the throwaway experiment first. If a confirmed budget is already failing, use `$repair-loop`; do not redefine the budget inside a repair.
 
 ## Modes
 
-- `design`: ask for the workload shape, user-visible SLOs, consistency requirements, and the costly query or write paths. Create a `draft` contract.
+- `design`: draft the workload, user-visible budgets and consistency requirements from the available evidence.
 - `adapt`: map the contract to the exact database engine/version, driver, query layer, and supported capabilities. Record source evidence for each database-specific rule; never use a generic SQL rule as if it were a vendor guarantee.
 - `baseline`: create or run a repeatable benchmark with production-shaped data, fixed seed, warmup, concurrency, duration, and environment metadata. Store raw measurements and query-plan evidence.
 - `verify`: compare the baseline with the confirmed budgets. A failed budget is evidence for `$repair-loop`, not permission to loosen the contract.
@@ -24,18 +24,18 @@ If the question is still about whether a design can work, use `$prototype-loop` 
 ## Process
 
 1. Name one active slice and one performance question. Keep the business behavior and acceptance scenario separate from the measurement method.
-2. Ask the independent frontier, normally 1-4 questions: dataset cardinality and skew, read/write mix and concurrency, p50/p95/p99 latency or throughput budgets, error/resource limits, consistency/isolation, and whether the path is a list, point lookup, batch, or contention hotspot. Do not invent numbers when the user has not supplied them.
+2. Reuse any confirmed workload and budget for this slice. Derive measurable facts from traces, schema and existing benchmarks. Keep missing targets pending in the draft. Ask only when a user-owned target or trade-off blocks the requested result. In baseline and verify modes, use the confirmed contract directly.
 3. Record a technology-neutral contract before choosing SQL: workload scenarios, data shape, budgets, consistency, acceptable staleness, and non-goals. A contract must identify the highest public seam that the benchmark observes.
 4. In `adapt`, require an exact database profile ID and tested server/library release, plus the driver, ORM/query builder or SQL generator, and migration strategy. Select a configured profile from the compatible family in `profiles/catalog.yaml`, then map each query shape to an index/order/pagination strategy, transaction and lock scope, batch limit, timeout, and plan-evidence command for that database. Use [the bounded SQL operation spec](references/sql-spec.md) and `scripts/generate_sql.py` to produce reviewable parameterized SQL; generation must stop when the selected profile does not support a requested capability.
-5. In `baseline`, run `workflow_gate.py --state .ddd/workflow-state.json --require performance` when a contract record exists. Then seed enough rows and skew to exercise the stated access path. Record warmup, measured duration, per-scenario concurrency, database-profile ID, dataset row count and digest, commit/profile, p50/p95/p99, throughput, error rate, connection usage, lock wait, and query-plan evidence. A benchmark without those fields is `inconclusive`; the budget comparator rejects a run whose metadata does not match the contract.
-6. Show the contract and baseline evidence to the user. When the user confirms the budgets and workload, change the contract to `status: confirmed` with the user's decision and evidence, then let the skill record the supporting snapshot mechanically. There is no second performance or baseline approval step. `$delivery-loop` implements only the recorded query shapes and adds the metric test at the same public seam. `$code-review` checks the SQL and measured evidence independently.
+5. Record the confirmed budgets and workload with their user evidence. In `baseline`, pin the tested commit and run the [harness smoke](references/contract-schema.md) for a million-row or explicitly expensive run. Run `workflow_gate.py --state .ddd/workflow-state.json --require baseline` before seeding the full dataset. Measure every contracted scenario at its public seam and record the commit, environment, seed, row count, concurrency, duration, raw metrics and plan.
+6. Compare the full baseline against the budgets at the same HEAD. Delivery and review consume this comparison. A changed implementation needs fresh measurements.
 7. Stop after one design, baseline, or verification result. Do not invoke delivery, repair, adapter selection, or code review automatically.
 
 ## SQL and persistence checks
 
 For every production query, identify its filter, join, sort, selected columns, cardinality, pagination, and expected access path. Reject `SELECT *` on a public seam unless the contract explains the stable projection. Reject unbounded list reads, offset pagination on a confirmed large or growing dataset without a user decision, N+1 access, unbounded `IN` lists, and batch writes without a bound. Require parameterized values, a matching composite-index order, a transaction/lock boundary, timeout behavior, and plan evidence.
 
-Database-specific choices belong in the adapter mapping: explain-plan syntax, upsert or returning behavior, partial or covering-index support, isolation and lock semantics, bulk-write limits, JSON or full-text operators, and pagination primitives. The same domain contract may map to different SQL and indexes for PostgreSQL, MySQL/MariaDB, SQLite, or SQL Server. Do not hide those differences behind a lowest-common-denominator repository interface when doing so removes the evidence needed to meet the budget.
+The selected query layer implements the confirmed port. Measure its emitted SQL, plan, indexes and transaction behavior at the adapter. Generated SQL can illustrate a plan or native capability. Using hand-written SQL to bypass the selected layer requires a user decision covering that query, its adapter and the measured reason. Keep the public use-case interface independent of the database.
 
 Use the bundled validators without executing commands from the contract:
 

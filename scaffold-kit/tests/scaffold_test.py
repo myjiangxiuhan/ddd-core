@@ -33,6 +33,23 @@ CONFIG = ROOT / "examples" / "scaffold.yaml"
 FORMAL_PROJECT = ROOT.parent / "template-kit" / "examples" / "formal-flow-project"
 
 
+def backend_design(ddd: Path) -> dict:
+    from slice_design import read_design
+    document = (
+        "---\nslice_id: slice-1\narchitecture:\n  contexts: {Files: src/features/files}\n"
+        "  ports: {}\n  dependencies: []\n  decisions: [d1]\n---\n## Rules\n"
+        "| ID | Rule | Status |\n| --- | --- | --- |\n| R1 | One named operation. | confirmed |\n"
+    )
+    (ddd / "design.md").write_text(document, encoding="utf-8")
+    state = {
+        "scope": {"current_slice_candidate": {"id": "slice-1"}},
+        "decisions": [{"id": "d1", "kind": "architecture", "status": "answered", "source": "user_decision",
+                       "answer": "Use the existing Files module.", "evidence": "Fixture decision."}],
+    }
+    _, digest = read_design(ddd / "design.md", state)
+    return {**state, "design_artifact": {"path": ".ddd/design.md", "digest": digest}}
+
+
 class ScaffoldBoundaryTest(unittest.TestCase):
     def test_backend_profiles_are_registered_without_changing_ui_default(self) -> None:
         config = load_yaml(CONFIG)
@@ -63,7 +80,7 @@ class ScaffoldBoundaryTest(unittest.TestCase):
                 "schema_version": "1",
                 "control_mode": "human_led",
                 "business_artifact": ".ddd/mainline.md",
-                "decisions": [{"id": "d1", "status": "answered", "source": "user_decision", "evidence": "user"}],
+                **backend_design(ddd),
                 "active_slice": {"id": "slice-1", "name": "first slice"},
                 "technology_profile": {
                     "id": "project-components",
@@ -119,7 +136,7 @@ class ScaffoldBoundaryTest(unittest.TestCase):
                 "schema_version": "1",
                 "control_mode": "human_led",
                 "business_artifact": ".ddd/mainline.md",
-                "decisions": [{"id": "d1", "status": "answered", "source": "user_decision", "evidence": "user"}],
+                **backend_design(ddd),
                 "active_slice": {"id": "slice-1", "name": "first slice"},
                 "technology_profile": {
                     "id": "project-components",
@@ -220,7 +237,7 @@ class ScaffoldBoundaryTest(unittest.TestCase):
                 "schema_version": "1",
                 "control_mode": "human_led",
                 "business_artifact": ".ddd/mainline.md",
-                "decisions": [{"id": "d1", "status": "answered", "source": "user_decision", "evidence": "user"}],
+                **backend_design(ddd),
                 "active_slice": {"id": "slice-1", "name": "first slice"},
                 "technology_profile": {
                     "id": "project-components",
@@ -348,7 +365,7 @@ class ScaffoldBoundaryTest(unittest.TestCase):
                 "schema_version": "1",
                 "control_mode": "human_led",
                 "business_artifact": ".ddd/mainline.md",
-                "decisions": [{"id": "d1", "status": "answered", "source": "user_decision", "evidence": "user"}],
+                **backend_design(ddd),
                 "active_slice": {"id": "slice-1", "name": "first slice"},
                 "technology_profile": {"id": "rust-axum-sqlx", "version": "1"},
                 "gates": {

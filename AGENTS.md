@@ -16,6 +16,7 @@ Every skill must follow [the skill contract](ddd-core/rules/skill-contract.md). 
 - Keep gates for user-owned decisions and independent review. Draft writes, start markers, evidence snapshots, and other mechanical bookkeeping may happen inside the owning invocation; do not turn them into extra user tasks.
 - Supporting UI, performance, baseline, and template records carry their own `status`, user evidence, and provenance. Do not add a second `confirm-*` ledger transition for a record that is already confirmed.
 - Prefer a small composable method over a state-machine ceremony: call `grilling` for the current decision frontier and `feedback-loop` for one failure signal, then return the result to the owning skill.
+- Reuse explicit answers and applicable confirmed records. Return a useful draft or result when the evidence allows it. Ask only about a material blocker for the current result, and keep each named approval with its owner.
 - Keep `SKILL.md` and `agents/openai.yaml` in the same invocation mode. Every skill change must run:
 
   ```text
@@ -23,10 +24,11 @@ Every skill must follow [the skill contract](ddd-core/rules/skill-contract.md). 
   ```
 
 - A behavior or gate change also requires a regression test. Do not weaken a gate merely to make the skill shorter.
+- The user owns material code-structure choices. Carry one confirmed context-to-module map through delivery and independent review. Verify the selected data-access path and the Git revision actually tested.
 
 - `ask-ddd`: route a request to one workflow and stop.
 - `ddd-core`: interview the user, record scope and decisions, design one technology-neutral slice, and stop.
-- `business-lab`: let the user investigate and draw the business mainline through one concrete question per turn; never complete the business model for them.
+- `business-lab`: draw from the user's case, give at most one concrete prompt on a guided turn, and return the draft as soon as the evidence supports it.
 - `domain-modeling`: vocabulary layer that challenges ambiguous business terms and updates the canonical glossary only after user confirmation.
 - `project-wayfinder`: map a large effort as named decisions with blockers before creating slices.
 - `triage-loop`: classify raw incoming reports and produce an agent-ready brief.

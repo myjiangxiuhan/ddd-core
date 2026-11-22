@@ -1,5 +1,5 @@
 ---
-rule_version: "7"
+rule_version: "8"
 id: ddd.workflow-state
 ---
 
@@ -64,9 +64,21 @@ There is no external approval path. The ledger records the user's evidence and t
 - `database_profile`, `performance_contract`, and `baseline` result are supporting records. UI foundation, practice, and plan files are the source of truth for visual boundaries; older `gates.ui_system`, `gates.ui_practices`, and `gates.ui_design` fields may remain as summaries but are not required when the records are present. Supporting records are validated when a tool uses them; they do not become separate workflow gates.
 - `delivery` is `not_started`, `in_progress`, `verified`, or `blocked`.
 - `review` is `not_started`, `passed`, or `blocked`.
+- If the user corrects a recorded performance contract, `record-performance --performance-record <same-path> --evidence "<correction>"` refreshes its snapshot. Remeasure the corrected contract before claiming verification.
 - `history` records the transition, actor, and evidence. A user transition records `actor: user` from the explicit command; it does not claim identity beyond the project history.
 
 ## Write rules
+
+The existing `confirm-design` transition binds the named slice design to its reviewed text and answered architecture decisions. Approval must name the same slice as `scope.current_slice_candidate`. Omit a redundant candidate status or keep it consistent with approval. For an older active ledger, add the map and current-rule table to the real design, record any missing structural decision with the user, then use `confirm-design --artifact <path> --evidence "<user words>"` in place. Preserve earlier decisions and history.
+
+Capture the exact Git SHA before testing or reviewing. Keep source, harness, design and configuration in that commit. The ledger, review Markdown, and declared measurement outputs can be written while checking it. A new commit, an uncommitted source change, or a changed recorded baseline requires fresh checks. Finalize evidence-only commits after closing the slice if they would otherwise move the measured HEAD.
+
+```text
+python ddd-core/scripts/workflow_gate.py --state .ddd/workflow-state.json --transition verify --commit <tested-sha> --evidence "<acceptance and dependency checks>"
+python ddd-core/scripts/workflow_gate.py --state .ddd/workflow-state.json --require complete
+```
+
+`--require complete` is read-only and uses the existing closure criteria. It reports outstanding independent review or stale evidence. After a refactor or an older unbound verification, rerun affected checks and any contracted baseline, record `verify` for the tested HEAD, then explicitly invoke `$code-review` for that revision. A failed rerun can record `block`. Review and reset recheck the evidence before writing.
 
 - `$ddd-core` owns scope, decisions, domain design, and the active slice.
 - `$business-lab` owns business observations and the user-authored mainline.

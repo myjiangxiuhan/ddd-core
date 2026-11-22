@@ -6,9 +6,12 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
-import tempfile
 import unittest
 from pathlib import Path
+
+import yaml
+
+from git_fixture import GitFixtureDirectory, init_git
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / "ddd-core" / "scripts" / "workflow_gate.py"
@@ -25,18 +28,65 @@ class WorkflowSimplicityTest(unittest.TestCase):
         )
 
     def test_ui_records_are_authoritative_without_mirror_gate_fields(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="workflow-light-", dir=ROOT) as directory:
+        with GitFixtureDirectory(prefix="workflow-light-", dir=ROOT) as directory:
             project = Path(directory) / "project"
             shutil.copytree(FORMAL_PROJECT, project)
             state_path = project / ".ddd" / "workflow-state.json"
             state = json.loads(state_path.read_text(encoding="utf-8"))
             for field in ("ui_system", "ui_practices", "ui_design"):
                 state["gates"].pop(field, None)
-            state["gates"]["delivery"] = "verified"
+            state["gates"]["delivery"] = "in_progress"
             state_path.write_text(json.dumps(state), encoding="utf-8")
+            head = init_git(project)
+            self.transition(state_path, "verify", head)
 
             ui_design = self.run_require(state_path, "ui-design")
             self.assertEqual(ui_design.returncode, 0, ui_design.stdout + ui_design.stderr)
+            review = self.run_require(state_path, "review")
+            self.assertEqual(review.returncode, 0, review.stdout + review.stderr)
+
+    def test_confirmed_project_theme_survives_technology_selection(self) -> None:
+        with GitFixtureDirectory(prefix="workflow-theme-", dir=ROOT) as directory:
+            project = Path(directory) / "project"
+            shutil.copytree(FORMAL_PROJECT, project)
+            records = project / ".ddd"
+            state_path = records / "workflow-state.json"
+            system_path = records / "ui-system.yaml"
+            practices_path = records / "ui-practices.yaml"
+            system = {
+                "schema_version": "1", "scope": "project", "status": "confirmed",
+                "profile": None, "profile_version": None,
+                "tokens": {"semantic_roles": ["text", "surface", "focus"]},
+                "decisions": [{"source": "user_decision", "evidence": "Use these roles across our applications."}],
+            }
+            system_path.write_text(yaml.safe_dump(system), encoding="utf-8")
+            practices = yaml.safe_load(practices_path.read_text(encoding="utf-8"))
+            original = {path: path.read_bytes() for path in (state_path, system_path, practices_path)}
+
+            compatible = self.run_require(state_path, "ui-design")
+            self.assertEqual(compatible.returncode, 0, compatible.stdout + compatible.stderr)
+            for path, content in original.items():
+                self.assertEqual(path.read_bytes(), content)
+
+            for path, record, changes, reason in (
+                (system_path, system, {"status": "draft"}, "must be confirmed"),
+                (system_path, system, {"decisions": []}, "user_decision"),
+                (system_path, system, {"profile_version": "1"}, "profile does not match"),
+                (system_path, system, {"profile": "other", "profile_version": "1"}, "profile does not match"),
+                (practices_path, practices, {"profile": None, "profile_version": None}, "profile does not match"),
+                (practices_path, practices, {"profile_version": "other"}, "profile does not match"),
+            ):
+                with self.subTest(record=path.name, changes=changes):
+                    path.write_text(yaml.safe_dump({**record, **changes}), encoding="utf-8")
+                    result = self.run_require(state_path, "ui-design")
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(reason, result.stdout)
+                    path.write_bytes(original[path])
+
+            state = json.loads(original[state_path])
+            state["gates"]["delivery"] = "in_progress"
+            state_path.write_text(json.dumps(state), encoding="utf-8")
+            self.transition(state_path, "verify", init_git(project))
             review = self.run_require(state_path, "review")
             self.assertEqual(review.returncode, 0, review.stdout + review.stderr)
 
@@ -60,19 +110,22 @@ class WorkflowSimplicityTest(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0, transition)
 
     def test_reset_removes_legacy_ui_gate_summaries(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="workflow-reset-", dir=ROOT) as directory:
+        with GitFixtureDirectory(prefix="workflow-reset-", dir=ROOT) as directory:
             project = Path(directory) / "project"
             shutil.copytree(FORMAL_PROJECT, project)
             state_path = project / ".ddd" / "workflow-state.json"
             state = json.loads(state_path.read_text(encoding="utf-8"))
             state["gates"].update({
-                "delivery": "verified",
-                "review": "passed",
+                "delivery": "in_progress",
+                "review": "not_started",
                 "ui_system": "confirmed",
                 "ui_practices": "confirmed",
                 "ui_design": "confirmed",
             })
             state_path.write_text(json.dumps(state), encoding="utf-8")
+            head = init_git(project)
+            self.transition(state_path, "verify", head)
+            self.transition(state_path, "pass-review", head)
             result = subprocess.run(
                 (
                     "python",
@@ -93,8 +146,16 @@ class WorkflowSimplicityTest(unittest.TestCase):
             for field in ("ui_system", "ui_practices", "ui_design"):
                 self.assertNotIn(field, updated["gates"])
 
+    def transition(self, state: Path, name: str, head: str) -> None:
+        result = subprocess.run(
+            ["python", str(WORKFLOW), "--state", str(state), "--transition", name,
+             "--commit", head, "--evidence", "Fixture checks on the inspected commit."],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_select_profile_can_record_independent_components(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="workflow-components-", dir=ROOT) as directory:
+        with GitFixtureDirectory(prefix="workflow-components-", dir=ROOT) as directory:
             project = Path(directory) / "project"
             shutil.copytree(FORMAL_PROJECT, project)
             state_path = project / ".ddd" / "workflow-state.json"
@@ -135,7 +196,7 @@ class WorkflowSimplicityTest(unittest.TestCase):
             )
 
     def test_select_profile_allows_composable_go_data_access_components(self) -> None:
-        with tempfile.TemporaryDirectory(prefix="workflow-go-components-", dir=ROOT) as directory:
+        with GitFixtureDirectory(prefix="workflow-go-components-", dir=ROOT) as directory:
             project = Path(directory) / "project"
             shutil.copytree(FORMAL_PROJECT, project)
             state_path = project / ".ddd" / "workflow-state.json"

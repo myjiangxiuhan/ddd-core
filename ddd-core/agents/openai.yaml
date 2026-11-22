@@ -1,6 +1,6 @@
 interface:
   display_name: "DDD Core"
-  short_description: "Model one domain slice and stop at gates"
-  default_prompt: "Use $ddd-core to interview me about this requirement, record my decisions, and stop before implementation."
+  short_description: "Design one slice from the user's mainline"
+  default_prompt: "Use $ddd-core to draft this slice from my mainline and existing decisions. Ask about a material gap when it blocks the design and stop at the explicit approval steps."
 policy:
   allow_implicit_invocation: false

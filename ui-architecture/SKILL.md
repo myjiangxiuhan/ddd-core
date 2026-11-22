@@ -39,19 +39,13 @@ For each visible or behavioural concern, classify it in this order:
 5. **Framework logic primitive:** use a React Hook, Vue composable, Angular service/signal, or plain adapter for repeated non-visual state, request mapping, or side effects.
 6. **New shared component:** create only when the same responsibility is repeated or a confirmed cross-feature contract requires it. Record the wrapper reason and owner.
 
-If two choices are plausible, show both consequences and ask the user. Do not choose a wrapper because a file is long, and do not create a component solely to make a page look shorter.
+Apply a confirmed component policy directly. When two choices have materially different responsibilities or user-visible consequences that the policy leaves open, show that choice in the draft. Do not choose a wrapper because a file is long, and do not create a component solely to make a page look shorter.
 
 ## Process
 
-1. Build or update `.ddd/ui-catalog.yaml` with package versions, component candidates, source URLs, local precedents, and evidence status (`confirmed`, `inferred`, `pending`).
+1. Check whether an existing confirmed plan covers this slice, page, profile and requirements and has user evidence. If it still applies, cite it and finish. Otherwise build or update `.ddd/ui-catalog.yaml` with package versions, component candidates, source URLs, local precedents and evidence status (`confirmed`, `inferred`, `pending`).
 2. Build `.ddd/ui-plan.yaml` for the active slice. It must name the page shell, feature container, domain components, library primitives, hooks/adapters, state owners, public seam, loading/empty/error states, and non-goals. Each boundary needs one responsibility and one reason.
-3. Ask the current independent frontier, normally 1-4 questions. Prefer these exact decision types:
-   - selected library/profile and version;
-   - which UI-system token, theme, and layout roles the page consumes;
-   - page versus feature versus shared-component boundary;
-   - state owner and request seam;
-   - wrapper policy and generator kind.
-   Use `❓ **Qn — ...**` and `➡️ Recommended answer: ...`; recommendations remain `agent_recommendation` until the user answers.
+3. Reuse the selected versions, token roles and wrapper policy. If the page still needs a material decision about a boundary, state owner or request seam, ask the question that changes this plan.
 4. Show the draft in the same turn that it is written. On a later explicit confirmation, change `.ddd/ui-plan.yaml` to `status: confirmed` and preserve the user's decision and evidence in the plan. There is no second ledger confirmation step; the plan and Git history are the shared review trail.
 
 ## Output contract

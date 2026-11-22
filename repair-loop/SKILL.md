@@ -19,7 +19,7 @@ Before editing, run the bundled read-only gate check for `--require repair`. A n
 3. **Fix.** Apply the smallest change that restores the approved behavior after the loop returns usable evidence. If it needs a new actor, command, invariant, boundary, schema contract, or capability, stop and return to `ddd-core` for a new design gate.
 4. **Gate and stop.** Run the red signal, focused slice checks, and affected acceptance scenarios. Persist `delivery: verified` when the failure is fixed, or `delivery: blocked` with the exact evidence when it is not. Any repair resets the review gate to `not_started`; a later explicit `$code-review` is required before the slice can be reset. Report the reproduction, hypothesis ranking, change, checks, and remaining uncertainty. Do not start the next feature.
 
-The skill may record `start-repair` as internal bookkeeping before editing, then records `verify` or `block` after the regression result. Do not ask the user to run a separate start command or edit the gate field directly.
+Record `start-repair` before editing. Retest the fixed commit, its structural boundary and any recorded performance contract. Record `verify --commit <tested-sha> --evidence "<regression and structural checks>"` or `block` and stop with the current review status.
 
 ## Output contract
 

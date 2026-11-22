@@ -1,7 +1,7 @@
 schema_version: "1"
 id: ddd-default
-version: "1"
-description: "DDD-aware review profile with independent standards, spec, DDD, UI, and custom axes."
+version: "2"
+description: "Independent standards, spec, DDD structure, UI, performance, and custom review axes."
 checks:
   - id: standards-repository-rules
     axis: standards
@@ -39,6 +39,18 @@ checks:
     blocking: true
     rule: "Each material behaviour has a source decision, acceptance scenario, or explicit user evidence."
     evidence: ["decision register", "acceptance scenarios", "test output"]
+  - id: ddd-module-dependencies
+    axis: ddd
+    severity: major
+    blocking: true
+    rule: "Each active context maps to its agreed package layout. Entrypoints delegate to the agreed application owner. Trace imports across layers and contexts through their declared public seams, including composition-root wiring."
+    evidence: ["confirmed slice design", "actual tree, changed imports and signatures", "project dependency check"]
+  - id: ddd-persistence-ownership
+    axis: ddd
+    severity: major
+    blocking: true
+    rule: "When the design declares a persistence port, the caller owns the port and the adapter implements it. Trace a production call. Database handles and hand-written SQL stay in the agreed adapter and each bypass of the selected query layer has its scoped decision."
+    evidence: ["confirmed port map", "selected data_access components", "caller signature and adapter diff", "SQL exception decision when applicable"]
   - id: ddd-business-mainline-traceability
     axis: ddd
     severity: major

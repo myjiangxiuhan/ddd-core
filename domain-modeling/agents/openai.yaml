@@ -1,6 +1,6 @@
 interface:
   display_name: "Domain Modeling"
   short_description: "Keep business language precise and shared"
-  default_prompt: "Use $domain-modeling when a business term is vague, overloaded, or conflicts with the glossary; ask one precise scenario question and record only my confirmed wording."
+  default_prompt: "Use $domain-modeling within this workflow to check the term against our glossary and resolve any ambiguity that changes this case."
 policy:
   allow_implicit_invocation: true

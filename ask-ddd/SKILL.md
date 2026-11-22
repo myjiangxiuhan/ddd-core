@@ -5,7 +5,7 @@ description: Route a request to the smallest explicit DDD workflow without execu
 
 # ask-ddd
 
-This is a user-invoked router. Read the candidate skill's full `SKILL.md` and its required references before recommending a route; the short description and trigger table are only an index. Choose one route, state its precondition, and stop; never invoke the route automatically.
+This is a user-invoked router. Use the request and existing stage to narrow the candidates. Read the likely entrypoint's preconditions. Open a linked rule only when it affects the route. Choose one route, state its precondition, and stop; never invoke the route automatically.
 
 ## Trigger words
 
@@ -13,7 +13,7 @@ This is a user-invoked router. Read the candidate skill's full `SKILL.md` and it
 | --- | --- |
 | new product, feature idea, unclear requirement, domain terms | `$ddd-core` |
 | business mainline, business story, roles, rules, event flow, drawing practice, “不知道怎么开始” | `$business-lab` |
-| vague, overloaded, conflicting, or glossary terms; ubiquitous language | `$domain-modeling` |
+| maintain a glossary entry or ADR | `$rule-workbench` |
 | raw issue, incoming request, backlog item, external report | `$triage-loop` |
 | broken, failing, regression, slow, error, wrong result | `$repair-loop` |
 | huge, multi-session, roadmap, foggy, many decisions | `$project-wayfinder` |
@@ -32,7 +32,7 @@ This is a user-invoked router. Read the candidate skill's full `SKILL.md` and it
 | approved slice with selected profile is ready to implement or verify | `$delivery-loop` |
 | review, diff, PR, standards, spec, DDD boundary, UI composition, custom checks | `$code-review` |
 | after build, went sideways, improve the agent workflow | `$retro-loop` |
-| glossary, terms, ADR, workflow records | `$rule-workbench` |
+| maintain a workflow record | `$rule-workbench` |
 
 ## Output
 
@@ -45,7 +45,7 @@ Precondition: <the gate or evidence required>
 Next user action: <the exact command or one clarification question>
 ```
 
-If several signals match, prefer the route that resolves uncertainty before implementation: `business-lab` when the business itself is unclear, `project-wayfinder` for a multi-session map, `ddd-core` for a confirmed business slice, and `repair-loop` for a confirmed failure. If the signal is ambiguous, ask one clarification question instead of listing every skill.
+If several signals match, prefer the route that resolves uncertainty before implementation: `business-lab` when the business itself is unclear, `project-wayfinder` for a multi-session map, `ddd-core` for a confirmed business slice, and `repair-loop` for a confirmed failure. Use the glossary layer inside its owning workflow for a term in an active case. Ask one clarification only if the available evidence still leaves materially different routes. When the route is clear, give the invocation directly.
 
 ## Hard stops
 

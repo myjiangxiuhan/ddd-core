@@ -146,6 +146,8 @@ def validate(
     if isinstance(rows_value, bool) or not isinstance(rows_value, int) or rows_value <= 0:
         raise ContractError("workload.dataset.rows must be a positive integer")
     rows = rows_value
+    if "harness_smoke" in workload and not isinstance(workload["harness_smoke"], bool):
+        raise ContractError("workload.harness_smoke must be a boolean")
     non_empty_string(dataset.get("distribution"), "workload.dataset.distribution")
     if "tenants" in dataset:
         tenants = dataset.get("tenants")
