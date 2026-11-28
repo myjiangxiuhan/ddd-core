@@ -9,6 +9,10 @@ description: Deliver the active slice via strict single-step vertical TDD and pa
 Read ONLY: active slice definition + linked invariants from `docs/domain.md`.
 - If the project uses Rust, ALSO read `references/rust.md` and follow it strictly.
 
+## Iron Laws
+- **Slice Isolation**: Edit ONLY files inside the active slice directory, plus its dedicated thin wiring (e.g., slice-specific repo/adapter implementation, DTO/route/entrypoint registration). Never modify shared kernel, global middleware, or other slices.
+- **Multi-Resource Lock Order & Data Boundaries**: Whenever a slice locks or mutates 2+ shared resources in one transaction/critical section, or reads data across module boundaries, verify compliance with `docs/skeleton.md` and `docs/adr/` before coding. If a new resource combination lacks a defined global lock order, HARD STOP, confirm with the user, and record it in `docs/adr/` before proceeding.
+
 ## Iron Law: Strict Single-Step Vertical TDD
 **Never write all tests up front. Never implement the whole slice in one shot.**
 

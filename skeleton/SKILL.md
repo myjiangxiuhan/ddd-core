@@ -12,6 +12,9 @@ Read ONLY `docs/domain.md` + user's project type and tech stack.
 - **Zero Business Logic**: Output ONLY a minimal shell that compiles, boots, and passes 1 empty test.
 - **Blueprint First**: Never create folders, pull templates, or write configs until the user approves `docs/skeleton.md`.
 
+## Step 0: Startup Check
+- **Optional Playbook Discovery**: Before drafting `docs/skeleton.md` or initial `docs/adr/`, check for `.md` playbooks in this skill's bundled `references/playbooks/` directory and the project workspace's `playbooks/` directory (if any). If found, list them and ask the user whether to mount one as default stack preferences (or skip). If selected, read the chosen playbook and apply its conventions to `docs/skeleton.md` and initial `docs/adr/` (allowing project-specific overrides). If none exist, skip silently.
+
 ## Step 1: Track Selection (Pick One with User)
 - **Path A — Reuse Mature Starter** (Admin / Back-office / Standard Web):
   - Adopt a proven starter (e.g., Vben Admin, AntD Pro, or team starter). **Never reinvent the wheel.**
@@ -29,6 +32,7 @@ Must include:
 2. **Physical Directory Tree & Dependency Direction** (who may import whom, and what is forbidden).
 3. **One-Command Verification** (build + lint + test command).
 - **Interface Contract & Type Sync (If Applicable)**: Only when the project has a client-server or cross-process API boundary, ask the user to lock down the wire format (e.g., REST/GraphQL/gRPC, envelope style, error convention) and type-sync mechanism (e.g., `ts-rs`, `openapi-typescript`, Protobuf) in `docs/skeleton.md`. Skip for non-API projects (CLI, libraries, standalone apps).
+- **Concurrency & Data Boundaries (If Applicable)**: Only when the project involves persistent storage or concurrent writes to shared state, ask the user to lock down in `docs/skeleton.md` or initial `docs/adr/`: (1) global lock ordering across shared resources, (2) transaction/critical-section boundaries (e.g., no external I/O inside locks), and (3) cross-module data access rules (e.g., referential integrity and cross-boundary query policy). Skip for stateless, single-threaded, or pure client/CLI tools.
 
 Stop and wait for user approval.
 

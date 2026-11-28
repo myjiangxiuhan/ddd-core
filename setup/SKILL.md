@@ -27,7 +27,7 @@ description: Explore a repo and bootstrap static AGENTS.md (iron laws only), pro
 1. **Language**: Converse and write docs in Chinese; keep code and technical terms in English.
 2. **Unslop**: Lead with the direct conclusion in plain, concrete language. Ban filler and hedging.
 3. **Hard Stop**: Never advance to the next phase or write code early without explicit user confirmation.
-4. **Slice Isolation**: During implementation, edit ONLY files inside the active slice directory.
+4. **Slice Isolation**: During implementation, edit ONLY files inside the active slice directory plus its dedicated thin wiring (adapter/repo impl and entrypoint registration). Never touch shared kernel, global middleware, or other slices.
 5. **SSOT Hierarchy**: On conflict, trust **Code/Tests > `docs/domain.md` & `docs/skeleton.md` > `docs/adr/`**. Treat `docs/spec.md` and `docs/slices.md` as point-in-time work orders—never back-sync them.
 
 ## Dynamic Project Facts
