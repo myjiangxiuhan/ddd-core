@@ -35,3 +35,4 @@ Stop and wait for user approval.
 1. Build/strip the skeleton and create or update the project `AGENTS.md` (preserve existing rules, stay under 30 lines) (stack, folder conventions, verification commands, `progress.txt` rule).
 2. Add and pass 1 empty smoke test; ensure the full verification command is green.
 3. Stop and hand off to `slices` (the first completed slice becomes the project's canonical reference sample).
+4. Record any major architectural trade-off or Path C evolution in `docs/adr/YYYYMMDD-<topic>.md` (<= 15 lines: Context, Decision, Consequences; append-only, never edit past ADRs).

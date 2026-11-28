@@ -10,7 +10,8 @@ Read ONLY `docs/spec.md`.
 
 ## Rules
 - Produce a pure-text, tech-neutral business contract. **No code, SQL, or framework terms.**
-- Never write unconfirmed `agent_inference` or `agent_recommendation` as formal rules; mark unresolved items `pending`.
+- **Strict Decision Ownership**: Never write unconfirmed `agent_inference` or `agent_recommendation` as formal rules; mark unresolved items `pending`.
+- **No Silent Defaults**: For every `pending` item, list explicit options (A/B) or leave it `pending`. Never bundle `pending` items into a vague "confirm by default" shortcut, and never silently promote unanswered `pending` items into formal rules when the user gives a generic confirmation.
 
 ## Output Template (Write to `docs/domain.md`)
 
