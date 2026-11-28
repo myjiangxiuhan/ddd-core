@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 YAML_KEYS = ("interface:", "default_prompt:", "allow_implicit_invocation:")
-EXPECTED = ("setup", "grilling", "domain", "skeleton", "slices", "ui", "deliver", "improve", "retro")
+EXPECTED = ("setup", "grilling", "domain", "skeleton", "slices", "ui", "deliver", "improve", "retro", "research", "handoff", "diagnosing-bugs", "writing-for-agents")
 
 
 def skill_errors(root: Path) -> list[str]:

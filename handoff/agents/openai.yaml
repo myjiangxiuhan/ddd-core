@@ -1,0 +1,6 @@
+interface:
+  display_name: "Handoff"
+  short_description: "Generate a compact session handoff snapshot"
+  default_prompt: "Use $handoff to produce a compact, self-contained session handoff summary grounded in actual repo state."
+policy:
+  allow_implicit_invocation: true

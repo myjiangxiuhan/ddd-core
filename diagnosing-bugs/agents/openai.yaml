@@ -1,0 +1,6 @@
+interface:
+  display_name: "Diagnosing Bugs"
+  short_description: "Systematic root-cause bug diagnosis before fixing"
+  default_prompt: "Use $diagnosing-bugs to reproduce the failure and isolate the root cause before any fix is attempted."
+policy:
+  allow_implicit_invocation: true

@@ -7,6 +7,7 @@
 4. **Slice Isolation**: During implementation, edit ONLY files inside the active slice directory.
 5. **Unslop (Plain Talk)**: Lead with the direct answer or conclusion first. Use plain, concrete language. Ban filler greetings, corporate jargon, hedging, and padded summaries. Explain complex logic with simple analogies or concrete examples.
 6. **SSOT Hierarchy**: When files conflict, trust **Code/Tests > `docs/domain.md` & `docs/skeleton.md` (live truth) > `docs/adr/` (append-only decision history)**. Treat `docs/spec.md` and `docs/slices.md` as point-in-time work orders—never waste effort back-syncing them after delivery.
+7. **Authoring Skills & Docs**: Whenever creating or editing any `SKILL.md`, playbook, or `AGENTS.md` in this repository, read and follow `writing-for-agents/SKILL.md`.
 
 ## Phase Routing
 - Repo onboarding      → `setup/SKILL.md` → project `AGENTS.md` + `progress.txt` + baseline check

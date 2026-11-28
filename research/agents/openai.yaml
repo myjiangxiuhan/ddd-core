@@ -1,0 +1,6 @@
+interface:
+  display_name: "Research"
+  short_description: "Primary-source background research to Markdown"
+  default_prompt: "Use $research to investigate this question against primary sources and save cited findings to a Markdown file."
+policy:
+  allow_implicit_invocation: true
