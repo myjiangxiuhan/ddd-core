@@ -28,6 +28,7 @@ Must include:
 1. **Selected Path** (Starter choice & strip list, or Greenfield architecture).
 2. **Physical Directory Tree & Dependency Direction** (who may import whom, and what is forbidden).
 3. **One-Command Verification** (build + lint + test command).
+- **Interface Contract & Type Sync (If Applicable)**: Only when the project has a client-server or cross-process API boundary, ask the user to lock down the wire format (e.g., REST/GraphQL/gRPC, envelope style, error convention) and type-sync mechanism (e.g., `ts-rs`, `openapi-typescript`, Protobuf) in `docs/skeleton.md`. Skip for non-API projects (CLI, libraries, standalone apps).
 
 Stop and wait for user approval.
 
