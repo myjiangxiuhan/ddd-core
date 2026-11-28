@@ -24,4 +24,4 @@ Inspect `git diff` and strip AI-generated slop without changing behavior:
 - Flatten deep nesting with early returns and remove type-bypass hacks (e.g., `any`).
 
 ## Exit Condition
-Run all verification commands defined in the project's `AGENTS.md`. Once green, report results and stop. Never refactor or edit other slices.
+Run all verification commands defined in docs/skeleton.md (or the repo's standard build/lint/test commands if no docs/skeleton.md exists). Once green, report results and stop. Never refactor or edit other slices.
