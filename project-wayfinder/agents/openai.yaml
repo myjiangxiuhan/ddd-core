@@ -1,6 +1,0 @@
-interface:
-  display_name: "Project Wayfinder"
-  short_description: "Map big decisions before implementation"
-  default_prompt: "Use $project-wayfinder to map the named decisions in this effort from the available evidence and surface what blocks the current work."
-policy:
-  allow_implicit_invocation: false

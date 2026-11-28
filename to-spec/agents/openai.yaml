@@ -1,6 +1,0 @@
-interface:
-  display_name: "To Spec"
-  short_description: "Synthesize decisions into a reviewable spec"
-  default_prompt: "Use $to-spec to synthesize the settled decisions into a reviewable handoff, reusing the confirmed spec where it still applies."
-policy:
-  allow_implicit_invocation: false

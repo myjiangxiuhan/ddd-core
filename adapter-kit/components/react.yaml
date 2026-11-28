@@ -1,7 +1,0 @@
-schema_version: "1"
-id: react
-kind: framework
-version: project-selected
-selection: required
-language: typescript
-evidence: https://react.dev/reference/react

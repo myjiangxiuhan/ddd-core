@@ -1,6 +1,0 @@
-interface:
-  display_name: "UI Architecture"
-  short_description: "Research components and design one UI slice"
-  default_prompt: "Use $ui-architecture to draft this slice’s component plan from the confirmed UI records and show any remaining boundary choice."
-policy:
-  allow_implicit_invocation: false

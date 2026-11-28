@@ -1,6 +1,0 @@
-interface:
-  display_name: "Adapter Kit"
-  short_description: "Choose independent technology components"
-  default_prompt: "Use $adapter-kit to record the components I selected for this slice, check the project versions and surface any unresolved technology choice."
-policy:
-  allow_implicit_invocation: false

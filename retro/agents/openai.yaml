@@ -1,0 +1,6 @@
+interface:
+  display_name: "Retro"
+  short_description: "踩坑复盘与防漂移"
+  default_prompt: "用 $retro 定位这次改错的根因，优先补机器防线，再给出 1 句不超过 30 字的硬规则。"
+policy:
+  allow_implicit_invocation: true

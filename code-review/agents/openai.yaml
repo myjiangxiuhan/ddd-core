@@ -1,6 +1,0 @@
-interface:
-  display_name: "Code Review"
-  short_description: "Review one verified slice on separate DDD axes"
-  default_prompt: "Use $code-review to review the verified slice against the base or PR I identified and report findings on the configured axes."
-policy:
-  allow_implicit_invocation: false

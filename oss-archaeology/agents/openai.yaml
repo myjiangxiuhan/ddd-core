@@ -1,6 +1,0 @@
-interface:
-  display_name: "OSS Archaeology"
-  short_description: "Study one pinned open-source project"
-  default_prompt: "Use $oss-archaeology to resolve my specified repository and release to a commit and answer the research question from cited evidence."
-policy:
-  allow_implicit_invocation: false

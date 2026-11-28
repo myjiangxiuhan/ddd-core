@@ -1,6 +1,0 @@
-interface:
-  display_name: "Business Lab"
-  short_description: "Investigate and draw the business mainline"
-  default_prompt: "Use $business-lab to draw this case from my words. Give me one cue if I need help, or return my draft when there is enough to draw."
-policy:
-  allow_implicit_invocation: false

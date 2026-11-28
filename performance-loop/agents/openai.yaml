@@ -1,6 +1,0 @@
-interface:
-  display_name: "Performance Loop"
-  short_description: "Define and verify one slice performance contract"
-  default_prompt: "Use $performance-loop on this slice’s performance question, reusing the selected database and any confirmed workload and budgets."
-policy:
-  allow_implicit_invocation: false

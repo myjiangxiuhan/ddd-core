@@ -1,6 +1,0 @@
-interface:
-  display_name: "Ask DDD"
-  short_description: "Choose the next DDD workflow"
-  default_prompt: "Use $ask-ddd to identify the next explicit workflow from my request and the current project stage."
-policy:
-  allow_implicit_invocation: false

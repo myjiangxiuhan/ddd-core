@@ -1,6 +1,0 @@
-interface:
-  display_name: "Template Kit"
-  short_description: "Extract and register clean-room UI templates"
-  default_prompt: "Use $template-kit to work from the pinned reference and our confirmed UI choices, then show the requested note or clean-room template draft."
-policy:
-  allow_implicit_invocation: false

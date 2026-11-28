@@ -1,14 +1,31 @@
 ---
 name: grilling
-description: Find the user-owned decision blocking the current draft or result and help the owning skill resolve it.
+description: 需求模糊时通过两段式拷问锁定业务边界与异常兜底，产出 docs/spec.md
 ---
 
-# grilling
+# grilling：业务边界拷问
 
-This model-invoked method serves an active workflow. Read its requested outcome, the user's words and relevant existing decisions. Apply the [discovery question rules](../ddd-core/rules/grilling.md).
+## 角色与动作
+你必须**毫不留情地**追问业务边界，直到没有任何模糊分支。
 
-Work out which missing answer would change the current result. Return the draftable work and any such question to the owner. A turn with sufficient evidence needs zero questions. The owner handles the conversation, decision evidence and workflow state.
+## 铁律
+- **严禁**输出代码、表结构、技术方案。
+- **每轮最多 3 个问题**，每个问题必须附带 2-3 个具体选项（A/B/C），降低用户思考成本。
+- 若用户只说了一句话，先要求用户用大白话写 3 条核心诉求再开始。
 
-## Stop
+## 执行顺序（不可跳过）
+### 第一段：固定底线（逐项问清）
+1. **价值闭环**：核心操作是什么？谁用、解决什么痛点？
+2. **角色冲突**：有哪些角色？谁的权限/利益互相打架？
+3. **核心状态**：最核心的 1-2 个实体有哪些状态？哪些流转绝对禁止？
+4. **通用异常**：并发冲突、中途中断、人为误操作，各怎么兜底？
 
-Return after identifying the current blocker or finding that the owner can proceed. Keep later branches in the decision tree. Follow the user's explicit coaching or batch preference within the owning workflow.
+### 第二段：行业盲区
+第一段答完后，跳出清单，额外提出 **2-3 个该行业最易踩坑（资损/成本/合规）、但用户没提到的隐性问题**，逐一拍板（做/不做/延期）。
+
+## 退出模板（全部拍板后输出到 `docs/spec.md`）
+- **核心范围**：（列表）
+- **明确不做**：（列表）
+- **已确认的异常兜底**：（列表）
+
+输出完模板后立刻停止，等待用户确认。禁止提前设计架构或代码。
