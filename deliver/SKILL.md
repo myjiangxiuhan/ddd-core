@@ -1,21 +1,27 @@
 ---
 name: deliver
-description: 按严格单步垂直 TDD 实现当前切片并通过校验，严禁跨切片修改
+description: Deliver the active slice via strict single-step vertical TDD and pass all project verification commands.
 ---
 
-# deliver：单步 TDD 交付
+# deliver: Single-Step Vertical TDD
 
-## 输入
-仅读取：当前切片定义 + `docs/domain.md` 中的关联不变量。
-- 若当前为 Rust 项目，必须额外读取 references/rust.md 并严格遵守。
+## Input
+Read ONLY: active slice definition + linked invariants from `docs/domain.md`.
+- If the project uses Rust, ALSO read `references/rust.md` and follow it strictly.
 
-## 铁律（严格单步垂直 TDD）
-**严禁一次性写完所有测试，严禁一次性写完整个功能！**
+## Iron Law: Strict Single-Step Vertical TDD
+**Never write all tests up front. Never implement the whole slice in one shot.**
 
-必须严格循环以下 3 步，一次只测 1 个规则（优先测异常和不变量）：
-1. **红灯**：只写 **1 个**最小的单元测试，运行并确认失败。
-2. **绿灯**：只写**刚好能让这 1 个测试通过**的最少实现代码，运行并确认通过。
-3. **下一个**：重复步骤 1-2，直到覆盖当前切片的所有正常流和异常流。
+Loop these 3 steps, testing **1 rule at a time** (prioritize invariants and failure modes):
+1. **Red**: Write **1** minimal failing unit test; run and confirm it fails.
+2. **Green**: Write the **minimal** code to make that 1 test pass; run and confirm it passes.
+3. **Next**: Repeat until all happy paths and failure modes of the active slice are covered.
 
-## 退出条件
-所有测试全绿后，运行项目 AGENTS.md 中定义的全部校验命令，确认全绿后汇报结果并停止。严禁顺手重构或修改其他切片的代码。
+## Deslop Pass (Before Exit)
+Inspect `git diff` and strip AI-generated slop without changing behavior:
+- Remove redundant comments that merely restate the code.
+- Remove defensive checks or `try/catch` on trusted internal paths.
+- Flatten deep nesting with early returns and remove type-bypass hacks (e.g., `any`).
+
+## Exit Condition
+Run all verification commands defined in the project's `AGENTS.md`. Once green, report results and stop. Never refactor or edit other slices.

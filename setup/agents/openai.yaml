@@ -1,0 +1,6 @@
+interface:
+  display_name: "Setup"
+  short_description: "Onboard repo with lean AGENTS.md, progress.txt, and baseline check"
+  default_prompt: "Use $setup to inspect this repo, draft a lean project AGENTS.md and progress.txt, and verify the baseline check after I confirm."
+policy:
+  allow_implicit_invocation: false

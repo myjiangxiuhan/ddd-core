@@ -1,6 +1,6 @@
 interface:
   display_name: "Deliver"
   short_description: "测试先行、切片实现与自查"
-  default_prompt: "用 $deliver 按当前切片契约先写失败测试，再实现，最后按自查清单和六轴做一次评审。"
+  default_prompt: "Use $deliver to implement the active slice via strict single-step vertical TDD."
 policy:
   allow_implicit_invocation: true

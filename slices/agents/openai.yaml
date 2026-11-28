@@ -1,6 +1,6 @@
 interface:
   display_name: "Slices"
   short_description: "垂直切片与界面状态契约"
-  default_prompt: "用 $slices 按 .ddd/model.md 切出 3-5 个垂直切片，每个切片含验收场景和视图状态。"
+  default_prompt: "Use $slices to break docs/domain.md and docs/skeleton.md into vertical slices in docs/slices.md."
 policy:
   allow_implicit_invocation: true

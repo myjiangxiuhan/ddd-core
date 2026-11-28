@@ -1,36 +1,37 @@
 ---
 name: skeleton
-description: 基于 docs/domain.md 设计项目物理骨架与 UI 壳子（复用开源底座做减法，或从零搭建行走的骨架）并跑通最小闭环
+description: Design and verify a Walking Skeleton (reuse mature starter or build greenfield boundaries) before slicing.
 ---
 
-# skeleton：行走的骨架设计
+# skeleton: Walking Skeleton
 
-## 输入
-仅读取 `docs/domain.md` + 用户指定的项目类型与技术栈。
+## Input
+Read ONLY `docs/domain.md` + user's project type and tech stack.
 
-## 铁律
-- **严禁写任何真实业务逻辑**，本阶段只产出“能编译、能启动、能跑通 1 个空测试”的空壳底座。
-- **先定蓝图，再动代码**：蓝图未经用户确认，严禁创建目录、拉取模板或写配置。
+## Iron Laws
+- **Zero Business Logic**: Output ONLY a minimal shell that compiles, boots, and passes 1 empty test.
+- **Blueprint First**: Never create folders, pull templates, or write configs until the user approves `docs/skeleton.md`.
 
-## 第一步：路径判别（严格二选一）
-根据项目形态，先向用户确认采用哪条路径：
-- **路径 A：复用成熟底座（中后台 / 管理系统 / 常规 Web）**
-  - 优先采用成熟开源模板（如 Vben Admin、Ant Design Pro 或团队现有 Starter），**严禁从零造轮子**。
-  - 只做**减法与对接**：清理演示代码、锁定目录约定、接通基础布局/路由/鉴权/统一错误与请求封装。
-- **路径 B：从零搭骨架（自有定制产品 / CLI / 桌面 / 后端核心 / 工具脚本）**
-  - **核心与外设隔离**：纯业务逻辑不直接耦合 DB、网络或 UI 框架。
-  - **物理边界**：按 `docs/domain.md` 的限界上下文划分模块/包/Crate，靠编译器或导出规则卡死依赖方向。
-  - **最小底座**：仅建统一错误类型、配置/日志入口，以及（若有界面）全局布局空壳。
+## Step 1: Track Selection (Pick One with User)
+- **Path A — Reuse Mature Starter** (Admin / Back-office / Standard Web):
+  - Adopt a proven starter (e.g., Vben Admin, AntD Pro, or team starter). **Never reinvent the wheel.**
+  - Focus on subtraction & wiring: strip demos, lock folder conventions, wire layout/routing/auth/error/HTTP wrappers.
+- **Path B — Greenfield Skeleton** (Custom Product / CLI / Desktop / Core Backend / Tooling):
+  - **Core vs. Adapters**: Pure business logic must not depend on DB, network, or UI frameworks.
+  - **Compiler-Enforced Boundaries**: Map bounded contexts from `docs/domain.md` to physical modules/packages/crates with strict dependency direction.
+  - **Minimal Foundation**: Unified error type, config/logging entry, and (if UI exists) global layout shell only.
+- **Path C — Skeleton Evolution** (Upgrading an Existing Architecture):
+  - Split new modules/crates, tighten dependency boundaries, or upgrade shared foundation (errors/auth/layout) while keeping existing business behavior intact and all tests green.
 
-## 第二步：输出骨架蓝图（写入 `docs/skeleton.md` 后停止）
-必须包含：
-1. **选定路径**（路径 A 底座选型及清理清单 / 或路径 B 搭建方案）。
-2. **物理目录树与依赖方向**（明确谁能调谁、谁严禁调谁）。
-3. **一键校验命令**（编译 + Lint + 测试命令）。
+## Step 2: Blueprint (Write `docs/skeleton.md` and Stop)
+Must include:
+1. **Selected Path** (Starter choice & strip list, or Greenfield architecture).
+2. **Physical Directory Tree & Dependency Direction** (who may import whom, and what is forbidden).
+3. **One-Command Verification** (build + lint + test command).
 
-输出完 `docs/skeleton.md` 立刻停止，等待用户确认。
+Stop and wait for user approval.
 
-## 第三步：落地验收（用户确认后执行）
-1. 按蓝图搭建/清理骨架，并在项目根目录生成极简 `AGENTS.md`（仅写技术栈、目录约定、校验命令、`progress.txt` 约定）。
-2. 编写并跑通 1 个最小空测试，确保一键校验命令全绿。
-3. 汇报结果并停止，提示进入 `slices`（首个完成的切片将自动作为本项目的标杆样本，后续切片照此复用）。
+## Step 3: Build & Verify (After Approval)
+1. Build/strip the skeleton and create or update the project `AGENTS.md` (preserve existing rules, stay under 30 lines) (stack, folder conventions, verification commands, `progress.txt` rule).
+2. Add and pass 1 empty smoke test; ensure the full verification command is green.
+3. Stop and hand off to `slices` (the first completed slice becomes the project's canonical reference sample).

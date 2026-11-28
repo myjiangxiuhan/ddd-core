@@ -1,6 +1,6 @@
 interface:
   display_name: "UI"
   short_description: "单栈页面结构与状态映射"
-  default_prompt: "用 $ui 按切片契约和 React + Ant Design 规范产出 .ddd/slices/<id>/ui.md。"
+  default_prompt: "Use $ui to implement the active slice UI from its View Model."
 policy:
   allow_implicit_invocation: true

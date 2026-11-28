@@ -1,7 +1,7 @@
-# Rust 通用工程铁律
+# Rust Engineering Iron Laws
 
-1. **类型锁死规则（Parse, don't validate）**：禁止用原始类型（`String`、`i64`）在核心逻辑间裸奔。业务规则与状态必须封装为 NewType 或 Enum，校验收口在 `new` / `TryFrom` 中。
-2. **反流水账硬限**：单个函数严禁超过 60 行、嵌套严禁超过 3 层；超出必须拆分为语义清晰的子函数或下沉到独立模块。
-3. **统一错误处理**：库/领域层用 `thiserror` 定义显式错误枚举并向上 `?` 传递；严禁在核心逻辑中滥用 `unwrap()` / `expect()`。
-4. **分层隔离（若涉及 Web / DB 项目）**：入口 Handler 极薄，只做“提参 → 调 1 个用例函数 → 返回”，严禁在入口写 SQL 或业务分支；鉴权/日志走中间件；跨表写操作显式传递事务。
-5. **强反馈校验**：每次改完代码必须跑通 `cargo clippy -- -D warnings && cargo test`。
+1. **Parse, Don't Validate**: Never pass raw primitives (`String`, `i64`) across core logic. Encode business rules and states in NewTypes or Enums; validate at construction (`new` / `TryFrom`).
+2. **Anti-Spaghetti Limits**: Max **60 lines** per function, max **3 levels** of nesting. Extract semantic helpers or push logic down into domain modules.
+3. **Explicit Errors**: Use `thiserror` error enums in domain/lib layers and propagate via `?`. Never use `unwrap()` or `expect()` in core paths.
+4. **Thin Entrypoints (if Web / DB)**: Handlers do only 3 things: extract input → call 1 use-case function → return response. No SQL or business branching in handlers; auth/logging go in middleware; pass transactions explicitly.
+5. **Backpressure**: Every edit must pass `cargo clippy -- -D warnings && cargo test`.

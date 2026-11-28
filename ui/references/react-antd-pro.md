@@ -33,7 +33,7 @@
 - 颜色、字号、圆角通过 `ConfigProvider` 的 token / algorithm 覆盖；组件里不写十六进制色值。
 - 语义色用 `colorError`、`colorSuccess`、`colorWarning`、`colorPrimary`，不用品牌色硬编码状态。
 - 页面结构固定在 `ProLayout` 内；页面只声明标题、面包屑和内容区，不改全局外壳。
-- 深色或品牌主题是项目级覆盖，写进 `.ddd/ui.md`，不在页面里局部改。
+- 深色或品牌主题是项目级覆盖，写进 `docs/skeleton.md`，不在页面里局部改。
 
 ## 可访问性底线
 

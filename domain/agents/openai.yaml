@@ -1,6 +1,6 @@
 interface:
   display_name: "Domain"
   short_description: "名词表、状态机与不变量"
-  default_prompt: "用 $domain 把 .ddd/scope.md 固化成 glossary.md 和 model.md，并标出仍待确认的项。"
+  default_prompt: "Use $domain to distill docs/spec.md into docs/domain.md."
 policy:
   allow_implicit_invocation: true

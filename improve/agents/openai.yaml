@@ -1,6 +1,6 @@
 interface:
   display_name: "Improve"
   short_description: "架构体检与深模块重构"
-  default_prompt: "用 $improve 扫描热点代码，提出最多 3 个深模块重构候选并等待我拍板。"
+  default_prompt: "Use $improve to audit git hotspots for shallow modules and propose up to 3 Deep Module refactors."
 policy:
   allow_implicit_invocation: true

@@ -1,27 +1,26 @@
 ---
 name: slices
-description: 基于 docs/domain.md 拆分垂直切片、标记 HITL/AFK 并定义 View Model，写入 docs/slices.md
+description: Decompose docs/domain.md and docs/skeleton.md into vertical slices with HITL/AFK tags and View Models.
 ---
 
-# slices：垂直切片拆分
+# slices: Vertical Slice Decomposition
 
-## 输入
-仅读取 `docs/domain.md`。
+## Input
+Read ONLY `docs/domain.md` and `docs/skeleton.md`.
 
-## 动作
-按“独立业务用例”拆分垂直切片（如 `features/upload_init/`），**禁止按 Controller/Service/DAO 分层**。
+## Rules
+- Split by **independent business use case** (Vertical Slices). **Never split by horizontal layers** (Controller/Service/DAO).
 
-## 必须按以下模板输出到 `docs/slices.md`
-
-每个切片必须包含以下 5 项：
-1. **切片名称与目录**：`features/<name>/`
-2. **介入标签**：
-   - `[HITL]`（涉及核心业务取舍/复杂交互，必须人工逐步确认）
-   - `[AFK]`（规则已锁死，AI 可独立写完并跑通测试）
-3. **输入与输出**：一句话说清入参和结果。
-4. **关联不变量**：本切片必须守住 `domain.md` 里的哪几条铁律。
-5. **View Model（界面状态映射）**：
-   | 业务状态 | 界面展示什么 | 禁用/隐藏哪些操作 |
+## Output Template (Write to `docs/slices.md`)
+Every slice must include these 5 items:
+1. **Slice Name & Path**: Follow the path convention in `docs/skeleton.md` (e.g., `features/<name>/`).
+2. **Oversight Tag**:
+   - `[HITL]` (core business trade-offs or complex UX; requires human step-by-step review)
+   - `[AFK]` (rules fully locked; safe for autonomous TDD execution)
+3. **Input & Output**: One sentence stating inputs and observable outcome.
+4. **Linked Invariants**: Which invariants from `docs/domain.md` this slice must enforce.
+5. **View Model** (if UI applies):
+   | Business State | UI Representation | Disabled / Hidden Actions |
    | :--- | :--- | :--- |
 
-输出完毕后立刻停止，等待用户指定先做哪个切片。禁止直接写代码。
+Stop immediately after writing `docs/slices.md` and wait for the user to pick the first slice.

@@ -1,23 +1,23 @@
 ---
 name: improve
-description: 扫描热点代码识别浅模块，提出深模块重构方案并记录 ADR，只读不改业务代码
+description: Read-only architecture audit using git hotspots and the Deletion Test to propose Deep Module refactors and record ADRs.
 ---
 
-# improve：架构体检（深模块重构）
+# improve: Architecture Audit (Deep Modules)
 
-## 铁律
-- **严禁修改任何业务代码**，本技能只做只读诊断与决策记录。
-- 必须先读 `docs/adr/`（若存在），**严禁重复推销已被否决的方案**。
+## Iron Laws
+- **Read-Only**: Never modify business code. Diagnose and record decisions only.
+- **Respect History**: Read `docs/adr/` first (if present). Never re-pitch rejected proposals.
 
-## 扫描过滤器（严格按顺序）
-1. **热点锁定（YAGNI）**：先查 `git log`，只分析近期高频改动的文件。长期未动的代码直接无视。
-2. **识别浅模块（Shallow Modules）**：找出接口复杂但内部逻辑单薄、改一个业务要同时翻 3 个以上文件的碎模块。
-3. **删除测试（Deletion Test）**：验证将碎模块合并为**深模块（Deep Module：对外接口极小，内部吞掉复杂度）**后，复杂度是否真的消失，而非转移给调用方。
+## Filters (Apply in Order)
+1. **Git Hotspots (YAGNI)**: Inspect `git log` and analyze ONLY recently churned files. Ignore untouched legacy code.
+2. **Shallow Modules**: Flag fragmented modules with wide interfaces and thin logic, where one business change touches 3+ files.
+3. **Deletion Test**: Verify that merging fragments into a **Deep Module** (tiny stable interface hiding complex internals) actually eliminates complexity rather than shifting it to callers.
 
-## 输出格式
-列出最多 3 个候选重构项，每项标明推荐级别（`Strong` / `Worth exploring`）及“合并前 vs 合并后”的接口对比。
+## Output
+Present at most **3 candidates**, each labeled `Strong` or `Worth exploring`, with a concise **Before vs. After** interface comparison.
 
-## 决策固化（ADR）
-等待用户拍板：
-- 若用户**采纳**：将其拆成独立切片写入 `docs/slices.md` 后停止。
-- 若用户**否决**：将否决原因写入 `docs/adr/YYYYMMDD-<主题>.md`，防止后续 AI 反复提议。
+## Decision Capture (ADR)
+Wait for user decision:
+- **Approved**: Add as an independent slice in `docs/slices.md` and stop.
+- **Rejected**: Record the rationale in `docs/adr/YYYYMMDD-<topic>.md` to prevent future re-pitching.

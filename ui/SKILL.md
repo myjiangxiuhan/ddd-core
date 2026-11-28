@@ -1,20 +1,21 @@
 ---
 name: ui
-description: 按当前切片的 View Model 和单栈规范生成页面组件，严禁无脑通用表格
+description: Implement View Model-driven UI components without generic CRUD tables or cross-slice edits.
 ---
 
-# ui：界面落地
+# ui: Interface Implementation
 
-## 输入
-仅读取：当前切片的 `View Model` + `references/react-antd-pro.md` + `templates/pages.md`。
+## Input
+Read ONLY: active slice's `View Model`.
+- If the project uses React + Ant Design Pro, ALSO read `references/react-antd-pro.md` and `templates/pages.md` and follow them strictly.
 
-## 铁律
-- **反通用表格**：严禁无脑生成“增删改查大表格”，交互必须严格匹配切片的 `View Model`。
-- **单栈锁定**：严禁引入 `react-antd-pro.md` 之外的第三方 UI 库或自造基础组件。
-- **状态完备**：必须显式处理 `loading`、`empty`、`error` 以及 `View Model` 中定义的所有禁用态。
+## Iron Laws
+- **Anti-Generic-Table**: Never default to a generic CRUD table; interactions must strictly reflect the slice's `View Model`.
+- **Single-Stack Lock**: Do not introduce extra UI libraries or hand-roll base primitives already provided by the project stack.
+- **Exhaustive States**: Explicitly handle `loading`, `empty`, `error`, and every disabled/hidden state in the `View Model`.
 
-## 输出
-1. 先用 5 行以内文字说明页面布局与核心操作流。
-2. 再输出符合模板规范的组件代码。
+## Output
+1. Explain layout and core user flow in **5 lines or fewer**.
+2. Output the component code.
 
-严禁修改当前切片目录之外的任何文件。
+Never modify files outside the active slice directory.

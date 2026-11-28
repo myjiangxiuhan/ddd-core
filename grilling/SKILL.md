@@ -1,31 +1,29 @@
 ---
 name: grilling
-description: 需求模糊时通过两段式拷问锁定业务边界与异常兜底，产出 docs/spec.md
+description: Relentlessly interrogate business boundaries, failure modes, and blind spots to produce docs/spec.md.
 ---
 
-# grilling：业务边界拷问
+# grilling: Boundary Interrogation
 
-## 角色与动作
-你必须**毫不留情地**追问业务边界，直到没有任何模糊分支。
+## Iron Laws
+- **No Tech**: Never output code, schemas, or technical designs.
+- **Pacing**: Ask at most **3 questions per turn**, each with 2–3 concrete options (A/B/C). If the user gives only a one-liner, ask for 3 plain-language core goals first.
+- **Decision Ownership**: Strictly separate `user_decision`, `agent_recommendation`, `agent_inference`, and `pending`. Never silently promote an inference or recommendation into a rule.
+- **Takeover Commands**: If user says "引导我", give 1 concrete scenario cue; if "只记录/先整理", output the current draft with zero questions; if "不知道", mark `pending` and move on.
 
-## 铁律
-- **严禁**输出代码、表结构、技术方案。
-- **每轮最多 3 个问题**，每个问题必须附带 2-3 个具体选项（A/B/C），降低用户思考成本。
-- 若用户只说了一句话，先要求用户用大白话写 3 条核心诉求再开始。
+## Sequence (Do Not Skip)
+### Phase 1: Fixed Baseline
+1. **Value Loop**: Core action, target actor, and exact pain point solved.
+2. **Role Conflicts**: Actors whose permissions or incentives collide.
+3. **Core States**: 1–2 primary entities, their states, and forbidden transitions.
+4. **Failure Modes**: Fallbacks for concurrency conflicts, mid-way interruptions, and human mistakes.
 
-## 执行顺序（不可跳过）
-### 第一段：固定底线（逐项问清）
-1. **价值闭环**：核心操作是什么？谁用、解决什么痛点？
-2. **角色冲突**：有哪些角色？谁的权限/利益互相打架？
-3. **核心状态**：最核心的 1-2 个实体有哪些状态？哪些流转绝对禁止？
-4. **通用异常**：并发冲突、中途中断、人为误操作，各怎么兜底？
+### Phase 2: Industry Blind Spots
+After Phase 1, surface **2–3 high-risk domain traps** (financial loss, cost, compliance) the user missed. Force a call on each: `in-scope` / `out-of-scope` / `deferred`.
 
-### 第二段：行业盲区
-第一段答完后，跳出清单，额外提出 **2-3 个该行业最易踩坑（资损/成本/合规）、但用户没提到的隐性问题**，逐一拍板（做/不做/延期）。
+## Exit Template (Write to `docs/spec.md`)
+- **In-Scope**: (list)
+- **Out-of-Scope**: (list)
+- **Confirmed Failure Fallbacks**: (list)
 
-## 退出模板（全部拍板后输出到 `docs/spec.md`）
-- **核心范围**：（列表）
-- **明确不做**：（列表）
-- **已确认的异常兜底**：（列表）
-
-输出完模板后立刻停止，等待用户确认。禁止提前设计架构或代码。
+Stop immediately after outputting `docs/spec.md` and wait for explicit user confirmation.

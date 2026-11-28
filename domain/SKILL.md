@@ -1,30 +1,34 @@
 ---
 name: domain
-description: 基于 docs/spec.md 产出名词表、限界上下文、状态机与不变量，写入 docs/domain.md
+description: Distill docs/spec.md into an unambiguous, tech-neutral business contract in docs/domain.md.
 ---
 
-# domain：领域建模
+# domain: Domain Modeling
 
-## 输入
-仅读取 `docs/spec.md`。
+## Input
+Read ONLY `docs/spec.md`.
 
-## 动作
-将需求转化为无歧义的纯文本业务契约，**严禁写任何代码或 SQL**。
+## Rules
+- Produce a pure-text, tech-neutral business contract. **No code, SQL, or framework terms.**
+- Never write unconfirmed `agent_inference` or `agent_recommendation` as formal rules; mark unresolved items `pending`.
 
-## 必须按以下模板输出到 `docs/domain.md`
+## Output Template (Write to `docs/domain.md`)
 
-### 1. 统一名词表（Glossary）
-| 名词 | 唯一定义 | 禁止混淆的概念 |
+### 1. Ubiquitous Glossary
+| Canonical Term | Single Definition | Forbidden Aliases / Confusions |
 | :--- | :--- | :--- |
 
-### 2. 限界上下文（模块边界）
-- 列出 2-5 个独立模块，每模块用一句话写清“只管什么、不管什么”。
+### 2. Bounded Contexts
+- List 2–5 independent contexts. For each, state in one sentence what it owns and what it explicitly does NOT own.
 
-### 3. 核心状态机
-| 实体 | 当前状态 | 触发动作 | 目标状态 | 禁止流转的条件 |
+### 3. Explicit State Machines
+| Entity | Current State | Trigger | Target State | Forbidden Transition Condition |
 | :--- | :--- | :--- | :--- | :--- |
 
-### 4. 核心不变量（铁律）
-列出 5-10 条绝对不能打破的业务底线（例：“配额绝不能为负”、“逻辑删除不释放配额”）。
+### 4. Core Invariants
+- List 5–10 unbreakable business rules (e.g., "Quota never goes negative", "Soft delete never frees quota").
 
-输出完毕后立刻停止，等待用户审核。禁止写代码或画 UI。
+### 5. Deferred Capabilities
+- List explicitly deferred capabilities (forbidden in current slices). If one constrains the current model, record ONLY the tech-neutral compatibility constraint (e.g., "Reserve a content identity, without choosing storage or cache").
+
+Stop immediately after writing `docs/domain.md` and wait for user review.

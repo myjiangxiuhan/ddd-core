@@ -9,7 +9,7 @@ ProLayout
 └── PageContainer (title, breadcrumb)
     ├── ProTable
     │   ├── 工具栏: 新建 → ProForm 抽屉
-    │   ├── 列: 显示词取自 glossary.md
+    │   ├── 列: 显示词取自 docs/domain.md
     │   ├── 行操作: 编辑 / 删除（按视图状态禁用）
     │   └── 请求: request(params) → 列表接口，params 来自 URL
     └── 抽屉: ProForm
