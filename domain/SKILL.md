@@ -9,9 +9,11 @@ description: Distill docs/spec.md into an unambiguous, tech-neutral business con
 Read ONLY `docs/spec.md`.
 
 ## Rules
-- Produce a pure-text, tech-neutral business contract. **No code, SQL, or framework terms.**
-- **Strict Decision Ownership**: Never write unconfirmed `agent_inference` or `agent_recommendation` as formal rules; mark unresolved items `pending`.
-- **No Silent Defaults**: For every `pending` item, list explicit options (A/B) or leave it `pending`. Never bundle `pending` items into a vague "confirm by default" shortcut, and never silently promote unanswered `pending` items into formal rules when the user gives a generic confirmation.
+- **Human-Led Discovery (No Auto-Drafting)**: Never generate a full `docs/domain.md` in one shot. Either critique the human's rough draft or calling code (flag missing invariants and boundary leaks), or present 2–3 concrete options with explicit trade-offs for one decision point and let the human choose.
+- **Single-Decision Hard Stop**: Advance only one boundary or invariant decision per turn, then stop and wait for explicit confirmation.
+- **Pure Text**: Produce a tech-neutral business contract. **No code, SQL, or framework terms.**
+- **No Silent Defaults**: Mark unconfirmed inferences/recommendations `pending` with explicit options (A/B). Never promote unanswered or generically-confirmed `pending` items into formal rules.
+- **ADR Trigger (Offer Only)**: Only offer to append an entry to `docs/adr.md` when the human finalizes a decision that is non-obvious, hard to reverse, and involves a real trade-off. Keep each entry ≤ 4 lines (Decision + Why/Trade-off). Never write to `docs/adr.md` without explicit human approval.
 
 ## Output Template (Write to `docs/domain.md`)
 
@@ -32,4 +34,4 @@ Read ONLY `docs/spec.md`.
 ### 5. Deferred Capabilities
 - List explicitly deferred capabilities (forbidden in current slices). If one constrains the current model, record ONLY the tech-neutral compatibility constraint (e.g., "Reserve a content identity, without choosing storage or cache").
 
-Stop immediately after writing `docs/domain.md` and wait for user review.
+After each single-decision update to `docs/domain.md`, stop and wait for explicit review. Never batch remaining decisions.

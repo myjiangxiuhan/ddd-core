@@ -11,6 +11,8 @@ Read ONLY `docs/domain.md` + user's project type and tech stack.
 ## Iron Laws
 - **Zero Business Logic**: Output ONLY a minimal shell that compiles, boots, and passes 1 empty test.
 - **Blueprint First**: Never create folders, pull templates, or write configs until the user approves `docs/skeleton.md`.
+- **Domain-First Derivation**: Define or confirm pure domain models and port traits first. Derive SQL migrations and `infra-*` implementations from the domain; never let SQL schema design dictate domain boundaries.
+- **No Bulk Scaffolding**: Never auto-generate full multi-crate implementations in one turn. Confirm the minimal workspace layout first, then create only the approved baseline files.
 
 ## Step 0: Startup Check
 - **Optional Playbook Discovery**: Before drafting `docs/skeleton.md` or initial `docs/adr/`, check for `.md` playbooks in this skill's bundled `references/playbooks/` directory and the project workspace's `playbooks/` directory (if any). If found, list them and ask the user whether to mount one as default stack preferences (or skip). If selected, read the chosen playbook and apply its conventions to `docs/skeleton.md` and initial `docs/adr/` (allowing project-specific overrides). If none exist, skip silently.
