@@ -1,0 +1,6 @@
+interface:
+  display_name: "Govern"
+  short_description: "Delete AI junk and obsolete docs, fix doc drift, and tighten AGENTS.md"
+  default_prompt: "Use $govern to audit repository bloat and propose a Delete/Update/Keep plan before touching any files."
+policy:
+  allow_implicit_invocation: true
