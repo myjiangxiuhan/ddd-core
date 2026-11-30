@@ -31,3 +31,12 @@ Inspect `git diff` and strip AI-generated slop without changing behavior:
 
 ## Exit Condition
 Run all verification commands defined in docs/skeleton.md (or the repo's standard build/lint/test commands if no docs/skeleton.md exists). Once green, report results and stop. Never refactor or edit other slices.
+
+## Mode: Parallel Wave Dispatch (Opt-In, Multi-Crate Tasks Only)
+
+Use ONLY when a task spans ≥ 2 independent modules/crates AND all shared `struct`/`trait` signatures are already locked by the human. For small slices, stay single-threaded.
+
+1. **Scout First**: Run a read-only `research` (Scout mode) brief once and share it with all subagents to avoid redundant codebase scanning.
+2. **Plan & Hard Stop**: Output a Wave plan (max 3 concurrent subagents per wave) with strictly disjoint file ownership (orchestrator edits shared files like root `Cargo.toml` beforehand). **STOP and wait for explicit human approval before spawning subagents.**
+3. **Orchestrator-Only + Isolated Worktrees**: Create one integration branch. The main agent orchestrates only (writes no business code) and spawns each subagent in an isolated `git worktree` with a self-contained `handoff` micro-ticket (goal, allowed files, locked signatures, test command).
+4. **Fail Fast & Single-Pass Review**: If any subagent hits a locked-signature mismatch or repeated test failure, halt that track and escalate to the human—never alter locked signatures. After merging all waves into the integration branch and passing full tests, run `code-review` once (max 1 fix round), then stop for human review.

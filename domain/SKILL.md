@@ -13,7 +13,7 @@ Read ONLY `docs/spec.md`.
 - **Single-Decision Hard Stop**: Advance only one boundary or invariant decision per turn, then stop and wait for explicit confirmation.
 - **Pure Text**: Produce a tech-neutral business contract. **No code, SQL, or framework terms.**
 - **No Silent Defaults**: Mark unconfirmed inferences/recommendations `pending` with explicit options (A/B). Never promote unanswered or generically-confirmed `pending` items into formal rules.
-- **ADR Trigger (Offer Only)**: Only offer to append an entry to `docs/adr.md` when the human finalizes a decision that is non-obvious, hard to reverse, and involves a real trade-off. Keep each entry ≤ 4 lines (Decision + Why/Trade-off). Never write to `docs/adr.md` without explicit human approval.
+- **ADR Trigger (Offer Only)**: Only offer to append an entry to `docs/adr/` when the human finalizes a decision that is non-obvious, hard to reverse, and involves a real trade-off. Keep each entry ≤ 4 lines (Decision + Why/Trade-off). Never write to `docs/adr/` without explicit human approval.
 
 ## Output Template (Write to `docs/domain.md`)
 

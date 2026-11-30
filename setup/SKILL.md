@@ -29,7 +29,7 @@ description: Explore a repo and bootstrap static AGENTS.md (iron laws only), pro
 3. **Hard Stop**: Never advance to the next phase or write code early without explicit user confirmation.
 4. **Slice Isolation**: During implementation, edit ONLY files inside the active slice directory plus its dedicated thin wiring (adapter/repo impl and entrypoint registration). Never touch shared kernel, global middleware, or other slices.
 5. **SSOT Hierarchy**: On conflict, trust **Code/Tests > `docs/domain.md` & `docs/skeleton.md` > `docs/adr/`**. Treat `docs/spec.md` and `docs/slices.md` as point-in-time work orders—never back-sync them.
-6. **Respect ADRs (`docs/adr.md`)**: Before changing architecture, dependencies, or cross-module boundaries, read `docs/adr.md` (if present). Never override or work around recorded decisions without explicit human approval.
+6. **Respect ADRs (`docs/adr/`)**: Before changing architecture, dependencies, or cross-module boundaries, read `docs/adr/` (if present). Never override or work around recorded decisions without explicit human approval.
 
 ## Human-in-the-Loop Rules
 1. **No Unsolicited Generation**: Execute only the exact narrow step requested; never scaffold multiple files or implement a full feature in one turn.
